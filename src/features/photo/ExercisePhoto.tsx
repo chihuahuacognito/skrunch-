@@ -1,8 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, AppState, Image, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, AppState, Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { GROUP_LABEL, type GroupId } from '../../builder';
 import { tokens } from '../../theme/tokens';
 import { EXERCISE_IMAGES } from '../../ui/images';
+import { LIBRARY } from '../../ui/library';
+import { imageSearchUrl } from '../../ui/webSearch';
+
+const NAMES = new Map(LIBRARY.map(e => [e.id, e.name]));
 
 // Tunable: how long each photo shows, and the cross-fade between them.
 const FRAME_MS = 1200;
@@ -10,10 +15,11 @@ const FADE_MS = 140;
 
 /**
  * The library's start and end photo, alternating like a slow GIF. Still (start photo) when animate is false, Reduce
- * Motion is on, or the app is in the background. Exercises without photos show the group's (or the given) initial.
+ * Motion is on, or the app is in the background. Exercises without photos show the group's (or the given) initial,
+ * or with webLink a globe that opens an image search in the browser (only where the box isn't already a button).
  */
-export function ExercisePhoto({ exerciseId, size, group, initial, animate = true }: {
-  exerciseId: string; size: number; group?: GroupId; initial?: string; animate?: boolean;
+export function ExercisePhoto({ exerciseId, size, group, initial, animate = true, webLink = false }: {
+  exerciseId: string; size: number; group?: GroupId; initial?: string; animate?: boolean; webLink?: boolean;
 }) {
   const frames = EXERCISE_IMAGES[exerciseId];
   const [frame, setFrame] = useState<0 | 1>(0);
@@ -48,6 +54,24 @@ export function ExercisePhoto({ exerciseId, size, group, initial, animate = true
   }, [fade, frame]);
 
   const box = { width: size, height: size, borderRadius: tokens.radius.inner };
+  const name = NAMES.get(exerciseId);
+  if (!frames && webLink && name) {
+    return (
+      <Pressable
+        testID="photo-web"
+        accessibilityRole="link"
+        accessibilityLabel={`Search the web for ${name} photos`}
+        onPress={() => void Linking.openURL(imageSearchUrl(name))}
+        style={[styles.well, box, styles.center, styles.web]}
+      >
+        <Svg width={Math.min(28, size * 0.4)} height={Math.min(28, size * 0.4)} viewBox="0 0 24 24" fill="none" stroke={tokens.color.onv} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+          <Circle cx={12} cy={12} r={10} />
+          <Path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20" />
+        </Svg>
+        {size >= 48 ? <Text style={styles.webLabel}>Web</Text> : null}
+      </Pressable>
+    );
+  }
   if (!frames) {
     return (
       <View testID="photo-placeholder" style={[styles.well, box, styles.center]}>
@@ -66,5 +90,7 @@ export function ExercisePhoto({ exerciseId, size, group, initial, animate = true
 const styles = StyleSheet.create({
   well: { overflow: 'hidden', backgroundColor: '#FFFFFF' },
   center: { alignItems: 'center', justifyContent: 'center', backgroundColor: tokens.color.sch },
+  web: { gap: 4 },
+  webLabel: { color: tokens.color.onv, fontSize: tokens.font.size.sub, fontWeight: '500' },
   initial: { color: tokens.color.onv, fontSize: tokens.font.size.target, fontWeight: '700' },
 });

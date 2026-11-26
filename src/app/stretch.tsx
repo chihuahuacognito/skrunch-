@@ -36,7 +36,7 @@ export default function StretchScreen() {
           <Text style={styles.name}>Cool-down</Text>
           {items.map(i => (
             <View key={i.exerciseId} testID={`cooldown-${i.exerciseId}`} style={styles.row}>
-              <ExercisePhoto exerciseId={i.exerciseId} size={56} initial={NAMES.get(i.exerciseId)?.[0]} animate={false} />
+              <ExercisePhoto exerciseId={i.exerciseId} size={56} initial={NAMES.get(i.exerciseId)?.[0]} animate={false} webLink />
               <View style={styles.rowText}>
                 <Text style={styles.rowName}>{NAMES.get(i.exerciseId) ?? i.exerciseId}</Text>
                 <Text style={styles.sub}>{doseText(i.sets, i.dose)}</Text>

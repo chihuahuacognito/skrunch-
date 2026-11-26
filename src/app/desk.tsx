@@ -46,7 +46,7 @@ export default function DeskScreen() {
       </View>
       <Panel style={styles.body}>
         <View style={styles.photo}>
-          <ExercisePhoto exerciseId={item.exerciseId} size={200} initial={exercise?.name[0]} />
+          <ExercisePhoto exerciseId={item.exerciseId} size={200} initial={exercise?.name[0]} webLink />
         </View>
         <Text style={styles.name}>{exercise?.name ?? item.exerciseId}</Text>
         <Text style={styles.dose}>{doseText(item.sets, item.dose)}</Text>

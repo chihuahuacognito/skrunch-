@@ -36,7 +36,7 @@ export function DetailSheet({ exercise, group, history, feedback, onFeedback, on
         <View style={styles.sheet}>
           <ScrollView contentContainerStyle={styles.body}>
             <View style={styles.photo}>
-              <ExercisePhoto exerciseId={exercise.id} size={240} group={group} initial={exercise.name[0]} />
+              <ExercisePhoto exerciseId={exercise.id} size={240} group={group} initial={exercise.name[0]} webLink />
             </View>
             <Text style={styles.title}>{exercise.name}</Text>
             {exercise.instructions.map((line, i) => <Text key={i} style={styles.line}>{line}</Text>)}

@@ -1,5 +1,5 @@
-import { act, render, screen } from '@testing-library/react-native';
-import { AccessibilityInfo } from 'react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { AccessibilityInfo, Linking } from 'react-native';
 import { ExercisePhoto } from '../../features/photo/ExercisePhoto';
 
 beforeEach(() => jest.useFakeTimers());
@@ -43,4 +43,31 @@ test('an exercise without photos shows the group placeholder', async () => {
   await flush();
   expect(screen.getByTestId('photo-placeholder')).toBeTruthy();
   expect(screen.getByText('C')).toBeTruthy();
+});
+
+test('with webLink, an exercise without photos opens an image search in the browser', async () => {
+  jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+  const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+  await render(<ExercisePhoto exerciseId="couch-stretch" size={96} webLink />);
+  await flush();
+  const link = screen.getByRole('link', { name: 'Search the web for Couch Stretch photos' });
+  expect(screen.getByText('Web')).toBeTruthy();
+  await fireEvent.press(link);
+  expect(open).toHaveBeenCalledWith('https://www.google.com/search?tbm=isch&q=Couch%20Stretch%20exercise');
+});
+
+test('without webLink, the placeholder is not a link', async () => {
+  jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+  await render(<ExercisePhoto exerciseId="couch-stretch" size={96} initial="C" />);
+  await flush();
+  expect(screen.queryByRole('link')).toBeNull();
+  expect(screen.queryByText('Web')).toBeNull();
+});
+
+test('webLink is ignored when the exercise has photos', async () => {
+  jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+  await render(<ExercisePhoto exerciseId="Barbell_Squat" size={96} webLink />);
+  await flush();
+  expect(screen.getByTestId('photo-frame-0')).toBeTruthy();
+  expect(screen.queryByRole('link')).toBeNull();
 });
