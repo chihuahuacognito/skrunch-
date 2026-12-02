@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { GROUP_LABEL, type GroupId } from '../../builder';
 import { font } from '../../theme/font';
 import { tokens } from '../../theme/tokens';
-import { useMinutesSince } from '../home/TonightStrip';
+import { useMinutesSince } from '../home/TonightPill';
 
 /** "Tonight", a Home chip, a chip per group opened tonight (current one selected), and "N sets · M min". */
 export function TonightBar({ opened, current, sets, firstSetAt, onHome, onGroup }: {

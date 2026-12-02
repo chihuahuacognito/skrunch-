@@ -1,5 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
-import type { SessionLog } from '../../builder';
+import { StyleSheet } from 'react-native';
+import { isZone2, type SessionLog } from '../../builder';
+import { LIBRARY } from '../../ui/library';
 import { saveSession } from '../../store/history';
 import { migrate } from '../../store/schema';
 import type { SqlDb } from '../../store/sql';
@@ -14,6 +16,8 @@ import History from '../../app/history';
 import Group from '../../app/group/[id]';
 
 jest.mock('../../haptics', () => ({ tick: jest.fn(), impact: jest.fn() }));
+
+const ZONE2_ID = LIBRARY.find(isZone2)!.id;
 
 const routes = { index: Home, cardio: Cardio, stretch: Stretch, history: History, 'group/[id]': Group };
 const NOW = new Date(2026, 10, 25, 19, 0);
@@ -35,71 +39,109 @@ const open = async () => {
   await waitFor(() => expect(screen.getByTestId('group-card-quads')).toBeTruthy());
 };
 
-test('the grid shows recency, sets against target and BEHIND per group', async () => {
-  await saveSession(db, squat('2026-11-20', 3));
-  await open();
-  const quads = within(screen.getByTestId('group-card-quads'));
-  expect(quads.getByText('Quads')).toBeTruthy();
-  expect(quads.getByText('5d ago')).toBeTruthy();
-  expect(quads.getByText('3/8')).toBeTruthy();
-  expect(quads.getByText('BEHIND')).toBeTruthy();
-  const calves = within(screen.getByTestId('group-card-calves'));
-  expect(calves.getByText('Never')).toBeTruthy();
-  expect(calves.getByText('0/6')).toBeTruthy();
-  expect(calves.queryByText('BEHIND')).toBeNull();
-  expect(screen.getByText('Last 7 days')).toBeTruthy();
-  expect(screen.getByText('Thu 19 - Wed 25 Nov')).toBeTruthy();
-  expect(screen.getByText('Fill height = sets vs target')).toBeTruthy();
+const weekly = (from: string, weeks: number) => Array.from({ length: weeks }, (_, i) => {
+  const [y, m, d] = from.split('-').map(Number);
+  const day = new Date(y, m - 1, d + 7 * i);
+  return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
 });
 
-test('tapping a grid card opens the group screen', async () => {
+test('the header bubbles show sets against target, the behind count and Zone 2 minutes', async () => {
+  await open();
+  const sets = within(screen.getByTestId('bubble-sets'));
+  expect(sets.getByText('0')).toBeTruthy();
+  // RNTL trims text before matching, so ' / 76' reads as '/ 76'.
+  expect(sets.getByText(/^\/ \d+$/)).toBeTruthy();
+  expect(sets.getByText('sets this week')).toBeTruthy();
+  expect(within(screen.getByTestId('bubble-behind')).getByText('behind')).toBeTruthy();
+  const zone2 = within(screen.getByTestId('bubble-zone2'));
+  expect(zone2.getByText('0/150')).toBeTruthy();
+  expect(zone2.getByText('Zone 2 min')).toBeTruthy();
+});
+
+test('during a deload week the Sets bubble says so', async () => {
+  // Weekly sessions from 21 Oct put 25 Nov in week 6 of the block: the deload.
+  for (const date of weekly('2026-10-21', 5)) await saveSession(db, squat(date, 3));
+  await open();
+  expect(within(screen.getByTestId('bubble-sets')).getByText('deload week')).toBeTruthy();
+});
+
+test('the tiles replace the old grid: state notes, no BEHIND badge, no week card', async () => {
+  await saveSession(db, squat('2026-11-20', 3));
+  await open();
+  expect(within(screen.getByTestId('group-card-quads')).getByText('↓ behind · 5 days ago')).toBeTruthy();
+  expect(within(screen.getByTestId('group-card-calves')).getByText('Low priority')).toBeTruthy();
+  expect(screen.queryByText('BEHIND')).toBeNull();
+  expect(screen.queryByText('Last 7 days')).toBeNull();
+});
+
+test('tapping a tile opens the group screen', async () => {
   await open();
   await act(async () => fireEvent.press(screen.getByTestId('group-card-quads')));
   expect(await screen.findByTestId('screen-group-quads')).toBeTruthy();
 });
 
-test('tapping a figure region opens its group', async () => {
+test('a first tap on the figure selects the muscle and its tile; a second tap opens it', async () => {
   await open();
   await act(async () => fireEvent.press(screen.getByTestId('hit-back-hamstrings-0')));
+  expect(screen.queryByTestId('screen-group-hamstrings')).toBeNull();
+  expect(StyleSheet.flatten(screen.getByTestId('group-card-hamstrings').props.style).outlineWidth).toBe(3);
+  await act(async () => fireEvent.press(screen.getByTestId('hit-back-hamstrings-1')));
   expect(await screen.findByTestId('screen-group-hamstrings')).toBeTruthy();
 });
 
-test('Cardio, Stretch and the week card open their screens', async () => {
+test('the Sets bubble opens History', async () => {
+  await open();
+  await act(async () => fireEvent.press(screen.getByTestId('bubble-sets')));
+  expect(await screen.findByTestId('screen-history')).toBeTruthy();
+});
+
+test('the Zone 2 bubble opens Cardio', async () => {
+  await open();
+  await act(async () => fireEvent.press(screen.getByTestId('bubble-zone2')));
+  expect(await screen.findByTestId('screen-cardio')).toBeTruthy();
+});
+
+test('the Cardio button opens Cardio', async () => {
   await open();
   await act(async () => fireEvent.press(screen.getByText('Cardio')));
   expect(await screen.findByTestId('screen-cardio')).toBeTruthy();
 });
 
-test('Stretch and History open from Home', async () => {
+test('the Stretch button opens Stretch', async () => {
   await open();
   await act(async () => fireEvent.press(screen.getByText('Stretch')));
   expect(await screen.findByTestId('screen-stretch')).toBeTruthy();
 });
 
-test('the week card opens History', async () => {
-  await open();
-  await act(async () => fireEvent.press(screen.getByText('Last 7 days')));
-  expect(await screen.findByTestId('screen-history')).toBeTruthy();
-});
-
-test('the Cardio card shows Zone 2 minutes this week', async () => {
-  await open();
-  expect(screen.getByText('Zone 2 · 0/150 min')).toBeTruthy();
-});
-
-test('the Tonight strip appears after the first set and counts groups, sets and minutes', async () => {
+test('the Tonight pill appears after the first set, names the group, and reopens it', async () => {
   await saveSession(db, squat('2026-11-25', 6));
-  await saveTonight(db, { ...emptyTonight('2026-11-25'), firstSetAt: NOW.getTime() - 34 * 60_000 });
+  await saveTonight(db, { ...emptyTonight('2026-11-25'), lastGroup: 'quads', firstSetAt: NOW.getTime() - 34 * 60_000 });
   await open();
-  const strip = within(await screen.findByTestId('tonight-strip'));
-  expect(strip.getByText('1 group')).toBeTruthy();
-  expect(strip.getByText('6 sets')).toBeTruthy();
-  expect(strip.getByText('34 min')).toBeTruthy();
+  const pill = within(await screen.findByTestId('tonight-pill'));
+  expect(pill.getByText('Tonight · Quads')).toBeTruthy();
+  expect(pill.getByText('6 sets · 34 min')).toBeTruthy();
+  await act(async () => fireEvent.press(screen.getByTestId('tonight-pill')));
+  expect(await screen.findByTestId('screen-group-quads')).toBeTruthy();
 });
 
-test('no Tonight strip before the first set', async () => {
+test('with sets but no muscle group tonight the pill only says Tonight and stays put', async () => {
+  const walk: SessionLog = {
+    date: '2026-11-25', focus: 'free', intervals: false,
+    exercises: [{ exerciseId: ZONE2_ID, targetMin: 1, targetMax: 1, chip: null, plannedSets: 1, sets: [{ weight: 0, reps: null, seconds: 600 }] }],
+  };
+  await saveSession(db, walk);
+  await saveTonight(db, { ...emptyTonight('2026-11-25'), firstSetAt: NOW.getTime() - 60_000 });
   await open();
-  expect(screen.queryByTestId('tonight-strip')).toBeNull();
+  const pill = within(await screen.findByTestId('tonight-pill'));
+  expect(pill.getByText('Tonight')).toBeTruthy();
+  expect(pill.getByText('1 set · 1 min')).toBeTruthy();
+  await act(async () => fireEvent.press(screen.getByTestId('tonight-pill')));
+  expect(screen.getByTestId('bubble-sets')).toBeTruthy();
+});
+
+test('no Tonight pill before the first set', async () => {
+  await open();
+  expect(screen.queryByTestId('tonight-pill')).toBeNull();
 });
 
 test('a running rest reopens the last group on launch', async () => {
@@ -117,15 +159,15 @@ test('a last action over 45 minutes ago stays on Home', async () => {
   expect(screen.queryByTestId('screen-group-quads')).toBeNull();
 });
 
-test('after the 04:00 rollover the strip disappears', async () => {
+test('after the 04:00 rollover the pill disappears', async () => {
   await saveSession(db, squat('2026-11-25', 6));
   await saveTonight(db, { ...emptyTonight('2026-11-25'), firstSetAt: NOW.getTime() - 60_000 });
   await open();
-  expect(await screen.findByTestId('tonight-strip')).toBeTruthy();
+  expect(await screen.findByTestId('tonight-pill')).toBeTruthy();
   await act(async () => {
     jest.setSystemTime(new Date(2026, 10, 26, 4, 1));
     jest.advanceTimersByTime(60_000);
   });
-  await waitFor(() => expect(screen.queryByTestId('tonight-strip')).toBeNull());
-  expect(within(screen.getByTestId('group-card-quads')).getByText('1d ago')).toBeTruthy();
+  await waitFor(() => expect(screen.queryByTestId('tonight-pill')).toBeNull());
+  expect(within(screen.getByTestId('group-card-quads')).getByText('Yesterday')).toBeTruthy();
 });

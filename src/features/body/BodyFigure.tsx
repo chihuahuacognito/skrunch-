@@ -1,9 +1,7 @@
-import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, Ellipse, FeGaussianBlur, FeMerge, FeMergeNode, Filter, Path, Rect } from 'react-native-svg';
 import { useEffect } from 'react';
 import { cancelAnimation, Easing, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import type { GroupId, GroupStatus } from '../../builder';
-import { font } from '../../theme/font';
 import { tokens } from '../../theme/tokens';
 import { useMotion } from '../../ui/motion';
 import { FEET, HANDS, HEAD, NECK, REGIONS, SILHOUETTE, VIEW_H, VIEW_W, type Side } from './anatomy';
@@ -115,25 +113,3 @@ export function Figure({ side, status, selected, onSelect }: {
     </Svg>
   );
 }
-
-/** Front and back side by side. Home switches to its own panels (FigureCard) in Task 7 of the Soft plan. */
-export function BodyFigure({ status, selected, onSelect }: {
-  status: Record<GroupId, GroupStatus>; selected: GroupId | null; onSelect(g: GroupId): void;
-}) {
-  return (
-    <View style={styles.row}>
-      {(['front', 'back'] as const).map(side => (
-        <View key={side} style={styles.col}>
-          <Figure side={side} status={status} selected={selected} onSelect={onSelect} />
-          <Text style={styles.label}>{side === 'front' ? 'Front' : 'Back'}</Text>
-        </View>
-      ))}
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', justifyContent: 'space-around' },
-  col: { alignItems: 'center', gap: tokens.space.sm },
-  label: { color: tokens.color.onv, ...font(400), fontSize: tokens.font.size.body },
-});
