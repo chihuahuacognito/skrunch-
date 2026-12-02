@@ -13,11 +13,18 @@ module.exports = {
     return useRef({ value: init }).current;
   },
   useAnimatedStyle: fn => fn(),
-  useReducedMotion: () => false,
+  useAnimatedProps: fn => fn(),
+  // Tests flip this with jest.mocked(useReducedMotion).mockReturnValue(true).
+  useReducedMotion: jest.fn(() => false),
   // Hooks Gesture Handler 3 calls when it finds Reanimated; fireGestureHandler drives gesture callbacks directly.
   useEvent: () => () => {},
   useComposedEventHandler: () => () => {},
   isSharedValue: v => typeof v === 'object' && v !== null && 'value' in v,
   withSpring: v => v,
   withTiming: v => v,
+  withRepeat: v => v,
+  withSequence: (...steps) => steps[steps.length - 1],
+  withDelay: (_delay, v) => v,
+  cancelAnimation: () => {},
+  Easing: { linear: t => t, ease: t => t, inOut: f => f, out: f => f, in: f => f },
 };
