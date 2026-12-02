@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { font } from '../../theme/font';
 import { tokens } from '../../theme/tokens';
 
 const round = (n: number) => Math.round(n * 100) / 100;
@@ -98,20 +99,20 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.color.sch, padding: tokens.space.lg, gap: tokens.space.md,
     borderTopLeftRadius: 24, borderTopRightRadius: 24,
   },
-  title: { color: tokens.color.on, fontSize: tokens.font.size.name, fontWeight: '500' },
+  title: { color: tokens.color.on, fontSize: tokens.font.size.name, ...font(500) },
   field: { gap: tokens.space.xs },
-  fieldLabel: { color: tokens.color.onv, fontSize: tokens.font.size.sub },
+  fieldLabel: { color: tokens.color.onv, ...font(400), fontSize: tokens.font.size.sub },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: tokens.space.sm },
   btn: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: tokens.color.schh },
-  btnText: { color: tokens.color.on, fontSize: tokens.font.size.target, fontWeight: '500' },
+  btnText: { color: tokens.color.on, fontSize: tokens.font.size.target, ...font(500) },
   input: {
     flex: 1, minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: tokens.color.ol, color: tokens.color.on,
-    fontSize: tokens.font.size.target, textAlign: 'center', fontVariant: ['tabular-nums'],
+    ...font(400), fontSize: tokens.font.size.target, textAlign: 'center', fontVariant: ['tabular-nums'],
   },
   actions: { flexDirection: 'row', gap: tokens.space.md, marginTop: tokens.space.sm },
   cancel: { flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center', borderRadius: 26, borderWidth: 1, borderColor: tokens.color.ol },
-  cancelText: { color: tokens.color.on, fontSize: tokens.font.size.body, fontWeight: '500' },
+  cancelText: { color: tokens.color.on, fontSize: tokens.font.size.body, ...font(500) },
   save: { flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center', borderRadius: 26, backgroundColor: tokens.color.pri },
   disabled: { opacity: 0.4 },
-  saveText: { color: tokens.color.onpri, fontSize: tokens.font.size.body, fontWeight: '700' },
+  saveText: { color: tokens.color.onpri, fontSize: tokens.font.size.body, ...font(700) },
 });

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, AppState, Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { GROUP_LABEL, type GroupId } from '../../builder';
+import { font } from '../../theme/font';
 import { tokens } from '../../theme/tokens';
 import { EXERCISE_IMAGES } from '../../ui/images';
 import { LIBRARY } from '../../ui/library';
@@ -91,6 +92,6 @@ const styles = StyleSheet.create({
   well: { overflow: 'hidden', backgroundColor: '#FFFFFF' },
   center: { alignItems: 'center', justifyContent: 'center', backgroundColor: tokens.color.sch },
   web: { gap: 4 },
-  webLabel: { color: tokens.color.onv, fontSize: tokens.font.size.sub, fontWeight: '500' },
-  initial: { color: tokens.color.onv, fontSize: tokens.font.size.target, fontWeight: '700' },
+  webLabel: { color: tokens.color.onv, fontSize: tokens.font.size.sub, ...font(500) },
+  initial: { color: tokens.color.onv, fontSize: tokens.font.size.target, ...font(700) },
 });

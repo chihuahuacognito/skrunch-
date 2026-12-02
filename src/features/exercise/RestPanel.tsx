@@ -1,5 +1,6 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { font } from '../../theme/font';
 import { tokens } from '../../theme/tokens';
 import type { Rest } from '../../tonight';
 import { clock } from '../../ui/format';
@@ -37,14 +38,14 @@ const styles = StyleSheet.create({
   panel: { backgroundColor: tokens.color.pric, borderRadius: tokens.radius.card, padding: tokens.space.md, gap: 10 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   what: { flex: 1, gap: 2 },
-  kicker: { color: tokens.color.onpric, fontSize: tokens.font.size.sub, fontWeight: '700', letterSpacing: 1 },
-  sub: { color: tokens.color.onpric, fontSize: 14 },
-  time: { color: tokens.color.onpric, fontSize: 44, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  kicker: { color: tokens.color.onpric, fontSize: tokens.font.size.sub, ...font(700), letterSpacing: 1 },
+  sub: { color: tokens.color.onpric, ...font(400), fontSize: 14 },
+  time: { color: tokens.color.onpric, fontSize: 44, ...font(700), fontVariant: ['tabular-nums'] },
   buttons: { flexDirection: 'row', gap: 10 },
   plus: { flex: 1, minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: tokens.color.onpric },
-  plusText: { color: tokens.color.pric, fontSize: 16, fontWeight: '500' },
+  plusText: { color: tokens.color.pric, fontSize: 16, ...font(500) },
   skip: {
     flex: 1, minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: tokens.color.onpric,
   },
-  skipText: { color: tokens.color.onpric, fontSize: 16, fontWeight: '500' },
+  skipText: { color: tokens.color.onpric, fontSize: 16, ...font(500) },
 });

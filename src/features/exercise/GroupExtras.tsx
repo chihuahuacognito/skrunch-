@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import type { GroupId, PlannedExercise } from '../../builder';
+import { font } from '../../theme/font';
 import { tokens } from '../../theme/tokens';
 import { doseText } from '../../ui/format';
 import { ExercisePhoto } from '../photo/ExercisePhoto';
@@ -74,9 +75,9 @@ export function MoreList({ group, rows, onPromote }: {
 const styles = StyleSheet.create({
   card: { backgroundColor: tokens.color.sc, borderRadius: 16, paddingHorizontal: tokens.space.lg, paddingVertical: 4, gap: tokens.space.sm },
   head: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  title: { color: tokens.color.on, fontSize: tokens.font.size.body, fontWeight: '500' },
-  item: { color: tokens.color.onv, fontSize: 14, paddingBottom: tokens.space.sm },
-  sub: { color: tokens.color.onv, fontSize: tokens.font.size.sub },
+  title: { color: tokens.color.on, fontSize: tokens.font.size.body, ...font(500) },
+  item: { color: tokens.color.onv, ...font(400), fontSize: 14, paddingBottom: tokens.space.sm },
+  sub: { color: tokens.color.onv, ...font(400), fontSize: tokens.font.size.sub },
   enough: {
     borderRadius: 16, borderWidth: 1, borderStyle: 'dashed', borderColor: tokens.color.ol, padding: tokens.space.md,
     paddingHorizontal: tokens.space.lg, flexDirection: 'row', alignItems: 'center', gap: tokens.space.md,
@@ -85,5 +86,5 @@ const styles = StyleSheet.create({
   enoughText: { flex: 1, gap: 2 },
   row: { flexDirection: 'row', alignItems: 'center', gap: tokens.space.md, minHeight: 56, paddingBottom: tokens.space.sm },
   rowText: { flex: 1, gap: 2 },
-  rowName: { color: tokens.color.on, fontSize: tokens.font.size.body, fontWeight: '500' },
+  rowName: { color: tokens.color.on, fontSize: tokens.font.size.body, ...font(500) },
 });

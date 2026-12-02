@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { GROUP_LABEL, type GroupId } from '../../builder';
+import { font } from '../../theme/font';
 import { tokens } from '../../theme/tokens';
 import { useMinutesSince } from '../home/TonightStrip';
 
@@ -36,10 +37,10 @@ export function TonightBar({ opened, current, sets, firstSetAt, onHome, onGroup 
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: tokens.space.sm, flexWrap: 'wrap' },
-  label: { color: tokens.color.onv, fontSize: 12, fontWeight: '500' },
+  label: { color: tokens.color.onv, fontSize: 12, ...font(500) },
   chip: { minHeight: 40, paddingHorizontal: 14, borderRadius: 8, borderWidth: 1, borderColor: tokens.color.ol, justifyContent: 'center' },
   chipOn: { backgroundColor: tokens.color.pric, borderColor: tokens.color.pric },
-  chipText: { color: tokens.color.on, fontSize: 14, fontWeight: '500' },
+  chipText: { color: tokens.color.on, fontSize: 14, ...font(500) },
   chipTextOn: { color: tokens.color.onpric },
-  count: { marginLeft: 'auto', color: tokens.color.onv, fontSize: tokens.font.size.sub, fontVariant: ['tabular-nums'] },
+  count: { marginLeft: 'auto', color: tokens.color.onv, ...font(400), fontSize: tokens.font.size.sub, fontVariant: ['tabular-nums'] },
 });

@@ -10,6 +10,7 @@ import { ExerciseCard } from '../features/exercise/ExerciseCard';
 import { RestPanel } from '../features/exercise/RestPanel';
 import { lastText } from '../features/exercise/text';
 import { useTonight } from '../features/tonight/useTonight';
+import { font } from '../theme/font';
 import { tokens } from '../theme/tokens';
 import { LIBRARY } from '../ui/library';
 import { Bar, Panel } from '../ui/Panel';
@@ -115,9 +116,9 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: tokens.color.bg },
   scroll: { padding: tokens.space.md, gap: 10, paddingBottom: tokens.space.xl },
   header: { gap: tokens.space.sm, paddingHorizontal: tokens.space.lg },
-  title: { color: tokens.color.on, fontSize: tokens.font.size.title, fontWeight: '500' },
-  line: { color: tokens.color.onv, fontSize: 14 },
-  section: { color: tokens.color.onv, fontSize: tokens.font.size.label, fontWeight: '700', letterSpacing: 1, marginTop: tokens.space.sm, marginLeft: 4 },
-  note: { color: tokens.color.onv, fontSize: tokens.font.size.sub, marginLeft: 4 },
+  title: { color: tokens.color.on, fontSize: tokens.font.size.title, ...font(500) },
+  line: { color: tokens.color.onv, ...font(400), fontSize: 14 },
+  section: { color: tokens.color.onv, fontSize: tokens.font.size.label, ...font(700), letterSpacing: 1, marginTop: tokens.space.sm, marginLeft: 4 },
+  note: { color: tokens.color.onv, ...font(400), fontSize: tokens.font.size.sub, marginLeft: 4 },
   bottom: { backgroundColor: tokens.color.sch, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: tokens.space.md },
 });

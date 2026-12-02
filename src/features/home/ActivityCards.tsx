@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import { font } from '../../theme/font';
 import { tokens } from '../../theme/tokens';
 import { Bar, Panel } from '../../ui/Panel';
 
@@ -43,6 +44,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: tokens.space.sm },
   card: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: tokens.space.md, minHeight: 72 },
   text: { flex: 1, gap: 4 },
-  title: { color: tokens.color.on, fontSize: tokens.font.size.name, fontWeight: '500' },
-  sub: { color: tokens.color.onv, fontSize: tokens.font.size.sub },
+  title: { color: tokens.color.on, fontSize: tokens.font.size.name, ...font(500) },
+  sub: { color: tokens.color.onv, ...font(400), fontSize: tokens.font.size.sub },
 });

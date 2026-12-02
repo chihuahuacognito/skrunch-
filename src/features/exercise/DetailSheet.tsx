@@ -1,6 +1,7 @@
 import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { Feedback, GroupId, History } from '../../builder';
 import type { Exercise } from '../../library/types';
+import { font } from '../../theme/font';
 import { tokens } from '../../theme/tokens';
 import { dayLabel, FEEDBACK_LABEL } from '../../ui/labels';
 import { ExercisePhoto } from '../photo/ExercisePhoto';
@@ -75,14 +76,14 @@ const styles = StyleSheet.create({
   sheet: { maxHeight: '85%', backgroundColor: tokens.color.sch, borderTopLeftRadius: 24, borderTopRightRadius: 24 },
   body: { padding: tokens.space.lg, gap: tokens.space.sm },
   photo: { alignItems: 'center', marginBottom: tokens.space.sm },
-  title: { color: tokens.color.on, fontSize: tokens.font.size.target, fontWeight: '500' },
-  heading: { color: tokens.color.onv, fontSize: tokens.font.size.label, fontWeight: '700', letterSpacing: 1, marginTop: tokens.space.md },
-  line: { color: tokens.color.onv, fontSize: tokens.font.size.body, lineHeight: 22 },
+  title: { color: tokens.color.on, fontSize: tokens.font.size.target, ...font(500) },
+  heading: { color: tokens.color.onv, fontSize: tokens.font.size.label, ...font(700), letterSpacing: 1, marginTop: tokens.space.md },
+  line: { color: tokens.color.onv, ...font(400), fontSize: tokens.font.size.body, lineHeight: 22 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: tokens.space.sm, marginTop: tokens.space.md },
   chip: { minHeight: 40, paddingHorizontal: 14, borderRadius: 8, borderWidth: 1, borderColor: tokens.color.ol, justifyContent: 'center' },
   chipOn: { backgroundColor: tokens.color.pric, borderColor: tokens.color.pric },
-  chipText: { color: tokens.color.on, fontSize: 14, fontWeight: '500' },
+  chipText: { color: tokens.color.on, fontSize: 14, ...font(500) },
   chipTextOn: { color: tokens.color.onpric },
   link: { minHeight: 44, justifyContent: 'center' },
-  linkText: { color: tokens.color.pri, fontSize: tokens.font.size.body, fontWeight: '500' },
+  linkText: { color: tokens.color.pri, fontSize: tokens.font.size.body, ...font(500) },
 });

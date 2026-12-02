@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { ClipPath, Defs, G, Path, Rect } from 'react-native-svg';
 import type { GroupId, GroupStatus } from '../../builder';
+import { font } from '../../theme/font';
 import { tokens } from '../../theme/tokens';
 import { RECENCY_COLOR } from '../../ui/Panel';
 import { DECOR, FIGURE_HEIGHT, FIGURE_WIDTH, REGIONS, type Side } from './regions';
@@ -104,5 +105,5 @@ function Figure({ side, status, selected, onSelect, width }: {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-around' },
   col: { alignItems: 'center', gap: tokens.space.sm },
-  label: { color: tokens.color.onv, fontSize: tokens.font.size.body },
+  label: { color: tokens.color.onv, ...font(400), fontSize: tokens.font.size.body },
 });

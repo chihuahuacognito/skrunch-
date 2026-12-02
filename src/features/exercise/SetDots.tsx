@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import { font } from '../../theme/font';
 import { tokens } from '../../theme/tokens';
 
 /** "Sets" + one numbered dot per planned set (filled = done), "tap = start rest", and Edit. */
@@ -41,17 +42,17 @@ export function SetDots({ exerciseId, count, done, onTap, onEdit, hint = 'tap = 
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  label: { color: tokens.color.onv, fontSize: 12, fontWeight: '500', marginRight: 4 },
+  label: { color: tokens.color.onv, fontSize: 12, ...font(500), marginRight: 4 },
   hit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   dot: {
     width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: tokens.color.ol, alignItems: 'center', justifyContent: 'center',
   },
   ring: { borderColor: tokens.color.pri },
   filled: { backgroundColor: tokens.color.pri },
-  n: { color: tokens.color.onv, fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  n: { color: tokens.color.onv, fontSize: 13, ...font(700), fontVariant: ['tabular-nums'] },
   nFilled: { color: tokens.color.onpri },
   nNext: { color: tokens.color.pri },
-  hint: { flex: 1, color: tokens.color.onv, fontSize: 12 },
+  hint: { flex: 1, color: tokens.color.onv, ...font(400), fontSize: 12 },
   edit: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingHorizontal: tokens.space.sm },
-  editText: { color: tokens.color.pri, fontSize: 14, fontWeight: '500' },
+  editText: { color: tokens.color.pri, fontSize: 14, ...font(500) },
 });

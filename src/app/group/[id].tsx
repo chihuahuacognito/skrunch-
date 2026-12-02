@@ -16,6 +16,7 @@ import { RestPanel } from '../../features/exercise/RestPanel';
 import { lastText, targetText } from '../../features/exercise/text';
 import { TonightBar } from '../../features/exercise/TonightBar';
 import { useTonight } from '../../features/tonight/useTonight';
+import { font } from '../../theme/font';
 import { tokens } from '../../theme/tokens';
 import { setsText } from '../../ui/labels';
 import { LIBRARY } from '../../ui/library';
@@ -210,13 +211,13 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: tokens.color.bg },
   scroll: { padding: tokens.space.md, gap: 10, paddingBottom: tokens.space.xl },
   header: { backgroundColor: tokens.color.sc, borderRadius: tokens.radius.card, paddingVertical: 14, paddingHorizontal: tokens.space.lg, gap: tokens.space.sm },
-  title: { color: tokens.color.on, fontSize: tokens.font.size.title, fontWeight: '500' },
+  title: { color: tokens.color.on, fontSize: tokens.font.size.title, ...font(500) },
   line: { flexDirection: 'row', alignItems: 'center', gap: tokens.space.sm },
   dot: { width: 10, height: 10, borderRadius: 5 },
-  sub: { color: tokens.color.onv, fontSize: 14 },
-  sets: { color: tokens.color.on, fontSize: tokens.font.size.name, fontWeight: '700' },
+  sub: { color: tokens.color.onv, ...font(400), fontSize: 14 },
+  sets: { color: tokens.color.on, fontSize: tokens.font.size.name, ...font(700) },
   behind: {
-    color: tokens.color.onerrc, backgroundColor: tokens.color.errc, fontSize: 10, fontWeight: '700',
+    color: tokens.color.onerrc, backgroundColor: tokens.color.errc, fontSize: 10, ...font(700),
     paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, overflow: 'hidden',
   },
   bottom: {

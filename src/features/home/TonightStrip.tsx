@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { font } from '../../theme/font';
 import { tokens } from '../../theme/tokens';
 
 /** Minutes since the first set tonight, refreshed every 30 s. */
@@ -32,6 +33,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: tokens.color.pric,
     borderRadius: tokens.radius.card, paddingHorizontal: tokens.space.lg, minHeight: 52,
   },
-  label: { color: tokens.color.onpric, fontSize: tokens.font.size.body, fontWeight: '500' },
-  value: { color: tokens.color.onpric, fontSize: tokens.font.size.body, fontVariant: ['tabular-nums'] },
+  label: { color: tokens.color.onpric, fontSize: tokens.font.size.body, ...font(500) },
+  value: { color: tokens.color.onpric, ...font(400), fontSize: tokens.font.size.body, fontVariant: ['tabular-nums'] },
 });

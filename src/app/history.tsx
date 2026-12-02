@@ -9,6 +9,7 @@ import { useTonight } from '../features/tonight/useTonight';
 import { useDb } from '../store/DbContext';
 import { dayTimes } from '../store/log';
 import { useLoad } from '../ui/useLoad';
+import { font } from '../theme/font';
 import { tokens } from '../theme/tokens';
 import { dayLabel } from '../ui/labels';
 import { LIBRARY } from '../ui/library';
@@ -87,13 +88,13 @@ export default function HistoryScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: tokens.color.bg },
   scroll: { padding: tokens.space.md, gap: tokens.space.sm, paddingBottom: tokens.space.xl },
-  title: { color: tokens.color.on, fontSize: tokens.font.size.title, fontWeight: '500', marginLeft: 4, marginBottom: tokens.space.sm },
+  title: { color: tokens.color.on, fontSize: tokens.font.size.title, ...font(500), marginLeft: 4, marginBottom: tokens.space.sm },
   day: { gap: tokens.space.sm, paddingHorizontal: tokens.space.lg, minHeight: 52, justifyContent: 'center' },
-  dayText: { color: tokens.color.on, fontSize: tokens.font.size.body, fontWeight: '500' },
-  sub: { color: tokens.color.onv, fontSize: 14 },
+  dayText: { color: tokens.color.on, fontSize: tokens.font.size.body, ...font(500) },
+  sub: { color: tokens.color.onv, ...font(400), fontSize: 14 },
   footer: { padding: tokens.space.md, gap: tokens.space.sm },
-  status: { color: tokens.color.onv, fontSize: tokens.font.size.sub, textAlign: 'center' },
+  status: { color: tokens.color.onv, ...font(400), fontSize: tokens.font.size.sub, textAlign: 'center' },
   export: { minHeight: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: tokens.color.pri },
   busy: { opacity: 0.4 },
-  exportText: { color: tokens.color.pri, fontSize: tokens.font.size.body, fontWeight: '500' },
+  exportText: { color: tokens.color.pri, fontSize: tokens.font.size.body, ...font(500) },
 });

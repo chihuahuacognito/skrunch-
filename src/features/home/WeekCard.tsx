@@ -1,4 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
+import { font } from '../../theme/font';
 import { tokens } from '../../theme/tokens';
 import { weekRangeLabel } from '../../ui/labels';
 import { Panel } from '../../ui/Panel';
@@ -34,11 +35,11 @@ export function WeekCard({ today, deload, onPress }: { today: string; deload: bo
 const styles = StyleSheet.create({
   card: { gap: tokens.space.sm, paddingHorizontal: tokens.space.lg },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  title: { color: tokens.color.on, fontSize: tokens.font.size.name, fontWeight: '500' },
-  range: { color: tokens.color.onv, fontSize: tokens.font.size.body },
+  title: { color: tokens.color.on, fontSize: tokens.font.size.name, ...font(500) },
+  range: { color: tokens.color.onv, ...font(400), fontSize: tokens.font.size.body },
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: tokens.space.md },
   item: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   dot: { width: 10, height: 10, borderRadius: 5 },
-  sub: { color: tokens.color.onv, fontSize: tokens.font.size.sub },
-  deload: { color: tokens.color.pri, fontSize: tokens.font.size.sub, fontWeight: '500' },
+  sub: { color: tokens.color.onv, ...font(400), fontSize: tokens.font.size.sub },
+  deload: { color: tokens.color.pri, fontSize: tokens.font.size.sub, ...font(500) },
 });

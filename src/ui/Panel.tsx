@@ -22,7 +22,7 @@ export function Panel({ children, onPress, style, testID, label }: {
 }
 
 export const RECENCY_COLOR: Record<Recency, string> = {
-  just: tokens.color.just, recovering: tokens.color.recov, rested: tokens.color.rest, never: tokens.color.ol,
+  just: tokens.color.just, recovering: tokens.color.recov, rested: tokens.color.rest, never: tokens.color.never,
 };
 
 export const RECENCY_LABEL: Record<Recency, string> = {

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { font } from '../../theme/font';
 import { tokens } from '../../theme/tokens';
 import { clock } from '../../ui/format';
 
@@ -40,10 +41,10 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: tokens.space.md },
   button: { minHeight: 44, paddingHorizontal: tokens.space.lg, borderRadius: 22, borderWidth: 1, borderColor: tokens.color.pri, justifyContent: 'center' },
   running: { backgroundColor: tokens.color.pric, borderColor: tokens.color.pric },
-  buttonText: { color: tokens.color.pri, fontSize: 14, fontWeight: '500' },
+  buttonText: { color: tokens.color.pri, fontSize: 14, ...font(500) },
   runningText: { color: tokens.color.onpric },
-  elapsed: { flex: 1, color: tokens.color.on, fontSize: tokens.font.size.target, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  elapsed: { flex: 1, color: tokens.color.on, fontSize: tokens.font.size.target, ...font(700), fontVariant: ['tabular-nums'] },
   spacer: { flex: 1 },
   edit: { minHeight: 44, justifyContent: 'center', paddingHorizontal: tokens.space.sm },
-  editText: { color: tokens.color.pri, fontSize: 14, fontWeight: '500' },
+  editText: { color: tokens.color.pri, fontSize: 14, ...font(500) },
 });

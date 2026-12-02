@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import type { GroupId, LoggedSet, Target } from '../../builder';
+import { font } from '../../theme/font';
 import { tokens } from '../../theme/tokens';
 import { ExercisePhoto } from '../photo/ExercisePhoto';
 import { SetDots } from './SetDots';
@@ -76,30 +77,30 @@ export function ExerciseCard({ exerciseId, name, group, role, target, done, last
 
 const styles = StyleSheet.create({
   card: { backgroundColor: tokens.color.sc, borderRadius: tokens.radius.card, padding: tokens.space.md, gap: 10 },
-  role: { color: tokens.color.onv, fontSize: tokens.font.size.label, fontWeight: '700', letterSpacing: 1 },
+  role: { color: tokens.color.onv, fontSize: tokens.font.size.label, ...font(700), letterSpacing: 1 },
   top: { flexDirection: 'row', gap: tokens.space.md, alignItems: 'flex-start' },
   enlarge: {
     position: 'absolute', right: 4, bottom: 4, width: 22, height: 22, borderRadius: 6, backgroundColor: tokens.color.sc,
     alignItems: 'center', justifyContent: 'center',
   },
   text: { flex: 1, gap: 3 },
-  name: { color: tokens.color.on, fontSize: tokens.font.size.name, fontWeight: '500' },
-  target: { color: tokens.color.on, fontSize: tokens.font.size.target, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  last: { color: tokens.color.onv, fontSize: tokens.font.size.sub },
+  name: { color: tokens.color.on, fontSize: tokens.font.size.name, ...font(500) },
+  target: { color: tokens.color.on, fontSize: tokens.font.size.target, ...font(700), fontVariant: ['tabular-nums'] },
+  last: { color: tokens.color.onv, ...font(400), fontSize: tokens.font.size.sub },
   complete: {
     backgroundColor: tokens.color.pri, borderRadius: tokens.radius.pill, minHeight: 56, flexDirection: 'row',
     alignItems: 'center', justifyContent: 'center', gap: tokens.space.sm,
   },
   pressed: { opacity: 0.85 },
-  completeText: { color: tokens.color.onpri, fontSize: 17, fontWeight: '500' },
+  completeText: { color: tokens.color.onpri, fontSize: 17, ...font(500) },
   doneRow: {
     backgroundColor: tokens.color.okc, borderRadius: 16, paddingVertical: 6, paddingRight: 6, paddingLeft: 14,
     flexDirection: 'row', alignItems: 'center', gap: 10,
   },
-  doneText: { flex: 1, color: tokens.color.onokc, fontSize: tokens.font.size.body, fontWeight: '500' },
+  doneText: { flex: 1, color: tokens.color.onokc, fontSize: tokens.font.size.body, ...font(500) },
   undo: {
     flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: tokens.space.lg,
     borderRadius: 20, borderWidth: 1, borderColor: tokens.color.onokc,
   },
-  undoText: { color: tokens.color.onokc, fontSize: 14, fontWeight: '500' },
+  undoText: { color: tokens.color.onokc, fontSize: 14, ...font(500) },
 });

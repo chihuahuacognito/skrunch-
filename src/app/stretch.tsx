@@ -6,6 +6,7 @@ import { GROUP_MUSCLES, GROUPS, tonightSummary } from '../builder';
 import { BUDGET_TO_REGION, cooldown } from '../builder/parts';
 import { ExercisePhoto } from '../features/photo/ExercisePhoto';
 import { useTonight } from '../features/tonight/useTonight';
+import { font } from '../theme/font';
 import { tokens } from '../theme/tokens';
 import { doseText } from '../ui/format';
 import { LIBRARY } from '../ui/library';
@@ -52,11 +53,11 @@ export default function StretchScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: tokens.color.bg },
   scroll: { padding: tokens.space.md, gap: tokens.space.md, paddingBottom: tokens.space.xl },
-  title: { color: tokens.color.on, fontSize: tokens.font.size.title, fontWeight: '500', marginLeft: 4 },
+  title: { color: tokens.color.on, fontSize: tokens.font.size.title, ...font(500), marginLeft: 4 },
   card: { gap: tokens.space.sm, paddingHorizontal: tokens.space.lg },
-  name: { color: tokens.color.on, fontSize: tokens.font.size.name, fontWeight: '500' },
-  sub: { color: tokens.color.onv, fontSize: tokens.font.size.sub },
+  name: { color: tokens.color.on, fontSize: tokens.font.size.name, ...font(500) },
+  sub: { color: tokens.color.onv, ...font(400), fontSize: tokens.font.size.sub },
   row: { flexDirection: 'row', alignItems: 'center', gap: tokens.space.md, minHeight: 64 },
   rowText: { flex: 1, gap: 2 },
-  rowName: { color: tokens.color.on, fontSize: tokens.font.size.body, fontWeight: '500' },
+  rowName: { color: tokens.color.on, fontSize: tokens.font.size.body, ...font(500) },
 });
