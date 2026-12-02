@@ -1,21 +1,22 @@
 import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Defs, Ellipse, FeGaussianBlur, FeMerge, FeMergeNode, Filter, G, Path, Rect } from 'react-native-svg';
-import type { GroupId, GroupStatus, Recency } from '../../builder';
+import Svg, { Defs, Ellipse, FeGaussianBlur, FeMerge, FeMergeNode, Filter, Path, Rect } from 'react-native-svg';
+import { useEffect } from 'react';
+import { cancelAnimation, Easing, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import type { GroupId, GroupStatus } from '../../builder';
 import { font } from '../../theme/font';
 import { tokens } from '../../theme/tokens';
-import { figureOpacity } from '../home/derive';
-import { FEET, HANDS, HEAD, NECK, REGIONS, SILHOUETTE, VIEW_H, VIEW_W, type Region, type Side } from './anatomy';
+import { useMotion } from '../../ui/motion';
+import { FEET, HANDS, HEAD, NECK, REGIONS, SILHOUETTE, VIEW_H, VIEW_W, type Side } from './anatomy';
+import { MuscleGroup, type Indexed } from './MuscleGroup';
 
 export const FIGURE_W = 166;
 export const FIGURE_H = 240;
 const MIN_HIT_DP = 44;
 const SCALE = Math.min(FIGURE_W / VIEW_W, FIGURE_H / VIEW_H);
 
-const STATE_COLOR: Record<Recency, string> = {
-  just: tokens.color.just, recovering: tokens.color.recov, rested: tokens.color.rest, never: tokens.color.never,
-};
-
-type Indexed = Region & { k: number };
+const MARCH_MS = 1300;
+const BOUNCE_STILL_MS = 1680;
+const BOUNCE_STEP_MS = 224;
 
 /** Regions of one side, each numbered within its group (testIDs use the number). */
 function indexed(side: Side): Indexed[] {
@@ -39,6 +40,23 @@ export function Figure({ side, status, selected, onSelect }: {
   const groups = [...new Set(regions.map(r => r.group))];
   const hit = MIN_HIT_DP / SCALE;
   const glow = `glow-${side}`;
+  const motion = useMotion();
+  // One clock per side for every recovering outline, one for every bounce (Soft spec, Animations).
+  const march = useSharedValue(0);
+  const bounce = useSharedValue(1);
+  useEffect(() => {
+    if (!motion) return;
+    march.value = withRepeat(withTiming(-24, { duration: MARCH_MS, easing: Easing.linear }), -1);
+    // Still for 0-60% of 2.8 s, bounce 1 -> 1.08 -> 0.98 -> 1.03 -> 1 over 60-92%, still again to 100%.
+    const step = (to: number) => withTiming(to, { duration: BOUNCE_STEP_MS });
+    bounce.value = withRepeat(withSequence(withTiming(1, { duration: BOUNCE_STILL_MS }), step(1.08), step(0.98), step(1.03), step(1), step(1)), -1);
+    return () => {
+      cancelAnimation(march);
+      cancelAnimation(bounce);
+      march.value = 0;
+      bounce.value = 1;
+    };
+  }, [motion, march, bounce]);
   return (
     <Svg width={FIGURE_W} height={FIGURE_H} viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}>
       <Defs>
@@ -53,28 +71,20 @@ export function Figure({ side, status, selected, onSelect }: {
       <Path d={SILHOUETTE} fill={tokens.color.silhouette} stroke={tokens.color.silhouette} strokeWidth={8} strokeLinejoin="round" />
       <Path d={NECK[side]} fill={tokens.color.silhouette} />
       {[HEAD, ...HANDS, ...FEET].map((e, i) => <Ellipse key={i} {...e} fill={tokens.color.silhouette} />)}
-      {groups.map(g => {
-        const s = status[g];
-        const color = STATE_COLOR[s.recency];
-        const isSelected = selected === g;
-        return (
-          <G key={g} filter={`url(#${glow})`}>
-            {regions.filter(r => r.group === g).map(r => (
-              <Path
-                key={r.k}
-                testID={`muscle-${side}-${g}-${r.k}`}
-                d={r.path}
-                fill={color}
-                fillOpacity={figureOpacity(s)}
-                stroke={isSelected ? tokens.color.pri : color}
-                strokeWidth={isSelected ? 3.5 : 1.6}
-                strokeDasharray={g === 'calves' && !isSelected ? '3 3' : undefined}
-                strokeLinejoin="round"
-              />
-            ))}
-          </G>
-        );
-      })}
+      {groups.map(g => (
+        <MuscleGroup
+          key={g}
+          side={side}
+          group={g}
+          regions={regions.filter(r => r.group === g)}
+          status={status[g]}
+          selected={selected === g}
+          motion={motion}
+          march={march}
+          bounce={bounce}
+          glow={glow}
+        />
+      ))}
       {/* Enlarged margins for small regions sit underneath, so they only catch taps beside a region. */}
       {regions.filter(r => r.bounds.w < hit || r.bounds.h < hit).map(r => {
         const w = Math.max(r.bounds.w, hit);

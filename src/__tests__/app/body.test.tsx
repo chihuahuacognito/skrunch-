@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { processColor } from 'react-native';
-import { GROUPS, type GroupId, type GroupStatus } from '../../builder';
+import { useReducedMotion } from 'react-native-reanimated';
+import { GROUPS, recencyOf, type GroupId, type GroupStatus } from '../../builder';
 import { REGIONS } from '../../features/body/anatomy';
 import { Figure } from '../../features/body/BodyFigure';
 import { tokens } from '../../theme/tokens';
@@ -53,4 +54,40 @@ test('fill is the state colour at the volume opacity; calves are dashed', async 
   expect(chest.props.fillOpacity).toBeCloseTo(0.57);
   expect(screen.getByTestId('muscle-front-core-0').props.fillOpacity).toBe(0.08);
   expect(String(screen.getByTestId('muscle-front-calves-0').props.strokeDasharray)).toMatch(/^3\D+3$/);
+});
+
+describe('animations', () => {
+  const at = (g: GroupId, daysSince: number) => ({ ...status[g], recency: recencyOf(daysSince), daysSince, sets: 3 });
+  const animated = { ...status, core: at('core', 3), back: at('back', 6), chest: at('chest', 0), calves: at('calves', 2) };
+  afterEach(() => jest.mocked(useReducedMotion).mockReturnValue(false));
+
+  test('recovering muscles march, ready muscles bounce, just trained and never trained stay still', async () => {
+    await render(<Figure side="front" status={animated} selected={null} onSelect={() => {}} />);
+    expect(screen.queryAllByTestId(/^march-front-core-/)).toHaveLength(3);
+    expect(screen.queryAllByTestId(/^march-front-calves-/)).toHaveLength(2);
+    expect(screen.queryAllByTestId(/^march-front-chest-/)).toHaveLength(0);
+    expect(screen.queryByTestId('bounce-front-chest')).toBeNull();
+    expect(screen.queryByTestId('bounce-front-quads')).toBeNull();
+    await render(<Figure side="back" status={animated} selected={null} onSelect={() => {}} />);
+    expect(screen.getByTestId('bounce-back-back')).toBeTruthy();
+  });
+
+  test('recovering calves march instead of the fixed 3 3 dash', async () => {
+    await render(<Figure side="front" status={animated} selected={null} onSelect={() => {}} />);
+    expect(screen.getByTestId('muscle-front-calves-0').props.strokeDasharray).toBeUndefined();
+  });
+
+  test('the selected muscle stops animating', async () => {
+    await render(<Figure side="front" status={animated} selected="core" onSelect={() => {}} />);
+    expect(screen.queryAllByTestId(/^march-front-core-/)).toHaveLength(0);
+    await render(<Figure side="back" status={animated} selected="back" onSelect={() => {}} />);
+    expect(screen.queryByTestId('bounce-back-back')).toBeNull();
+  });
+
+  test('reduce motion leaves every muscle still, with the recovering outline drawn static', async () => {
+    jest.mocked(useReducedMotion).mockReturnValue(true);
+    await render(<Figure side="front" status={animated} selected={null} onSelect={() => {}} />);
+    expect(screen.queryAllByTestId(/^(march|bounce)-/)).toHaveLength(0);
+    expect(screen.queryAllByTestId(/^outline-front-core-/)).toHaveLength(3);
+  });
 });
