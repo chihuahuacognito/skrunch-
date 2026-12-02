@@ -23,8 +23,8 @@ const CORNERS: ViewStyle[] = [
 ];
 
 /** The 3 x 3 muscle tiles, furthest behind first and Calves last. Each opens its group. */
-export function MuscleTiles({ status, selected, onOpen }: {
-  status: Record<GroupId, GroupStatus>; selected: GroupId | null; onOpen(g: GroupId): void;
+export function MuscleTiles({ status, selected, onOpen, active = true }: {
+  status: Record<GroupId, GroupStatus>; selected: GroupId | null; onOpen(g: GroupId): void; active?: boolean;
 }) {
   const order = tileOrder(status);
   const rows = [order.slice(0, 3), order.slice(3, 6), order.slice(6, 9)];
@@ -32,15 +32,15 @@ export function MuscleTiles({ status, selected, onOpen }: {
     <View style={styles.grid}>
       {rows.map((row, r) => (
         <View key={r} style={styles.row}>
-          {row.map((g, i) => <Tile key={g} group={g} s={status[g]} corners={CORNERS[i]} selected={selected === g} onOpen={onOpen} />)}
+          {row.map((g, i) => <Tile key={g} group={g} s={status[g]} corners={CORNERS[i]} selected={selected === g} onOpen={onOpen} active={active} />)}
         </View>
       ))}
     </View>
   );
 }
 
-function Tile({ group, s, corners, selected, onOpen }: {
-  group: GroupId; s: GroupStatus; corners: ViewStyle; selected: boolean; onOpen(g: GroupId): void;
+function Tile({ group, s, corners, selected, onOpen, active }: {
+  group: GroupId; s: GroupStatus; corners: ViewStyle; selected: boolean; onOpen(g: GroupId): void; active: boolean;
 }) {
   const { bg, on } = TILE_COLOR[s.recency];
   const note = tileNote(group, s);
@@ -55,7 +55,7 @@ function Tile({ group, s, corners, selected, onOpen }: {
     >
       <View style={styles.head}>
         <Text style={[styles.name, { color: on }]} numberOfLines={1}>{name}</Text>
-        <StateIcon recency={s.recency} color={on} />
+        <StateIcon recency={s.recency} color={on} active={active} />
       </View>
       <View style={styles.count}>
         <Ring size={30} radius={14} stroke={6} fraction={pct(s)} color={on} track={tokens.color.track} />

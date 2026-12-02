@@ -6,15 +6,15 @@ import { tokens } from '../../theme/tokens';
 import { StateIcon } from '../../ui/StateIcon';
 
 /** Front and back figures, each on its own deep panel with a label pill, over the Hot / Warm / Ready legend. */
-export function FigureCard({ status, selected, onSelect }: {
-  status: Record<GroupId, GroupStatus>; selected: GroupId | null; onSelect(g: GroupId): void;
+export function FigureCard({ status, selected, onSelect, active = true }: {
+  status: Record<GroupId, GroupStatus>; selected: GroupId | null; onSelect(g: GroupId): void; active?: boolean;
 }) {
   return (
     <View style={styles.card}>
       <View style={styles.panels}>
         {(['front', 'back'] as const).map(side => (
-          <View key={side} style={styles.panel}>
-            <Figure side={side} status={status} selected={selected} onSelect={onSelect} />
+          <View key={side} testID={`panel-${side}`} style={styles.panel}>
+            <Figure side={side} status={status} selected={selected} onSelect={onSelect} active={active} />
             <View style={styles.pill} pointerEvents="none">
               <Text style={styles.pillText}>{side === 'front' ? 'Front' : 'Back'}</Text>
             </View>
@@ -23,7 +23,7 @@ export function FigureCard({ status, selected, onSelect }: {
       </View>
       <View style={styles.legend}>
         <Chip label="Hot · 0–1d"><View style={styles.hot} /></Chip>
-        <Chip label="Warm · 2–4d"><StateIcon recency="recovering" color={tokens.color.recov} testID="legend-warm" /></Chip>
+        <Chip label="Warm · 2–4d"><StateIcon recency="recovering" color={tokens.color.recov} testID="legend-warm" active={active} /></Chip>
         <Chip label="Ready · 5d+"><StateIcon recency="rested" color={tokens.color.rest} testID="legend-ready" /></Chip>
       </View>
     </View>
@@ -39,15 +39,15 @@ function Chip({ label, children }: { label: string; children: React.ReactNode })
   );
 }
 
-const PANEL_W = 172;
-const PANEL_H = 248;
+// The spec's 172 x 248 panels at 390 dp; on narrower phones the panels share the width at the same shape.
+const PANEL_RATIO = 172 / 248;
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: tokens.color.sc, borderRadius: tokens.radius.figure, height: 300, padding: 10, justifyContent: 'space-between' },
-  panels: { flexDirection: 'row', justifyContent: 'space-between' },
+  card: { backgroundColor: tokens.color.sc, borderRadius: tokens.radius.figure, padding: 10, gap: 14 },
+  panels: { flexDirection: 'row', gap: 6 },
   panel: {
-    width: PANEL_W, height: PANEL_H, borderRadius: tokens.radius.panel, backgroundColor: tokens.color.fig,
-    alignItems: 'center', justifyContent: 'center',
+    flex: 1, aspectRatio: PANEL_RATIO, borderRadius: tokens.radius.panel, backgroundColor: tokens.color.fig,
+    alignItems: 'center', justifyContent: 'center', padding: 3,
   },
   // Straddles the panel's bottom edge: its bottom sits 6 dp below the panel.
   pill: {

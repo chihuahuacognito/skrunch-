@@ -7,8 +7,10 @@ import { useMotion } from '../../ui/motion';
 import { FEET, HANDS, HEAD, NECK, REGIONS, SILHOUETTE, VIEW_H, VIEW_W, type Side } from './anatomy';
 import { MuscleGroup, type Indexed } from './MuscleGroup';
 
-export const FIGURE_W = 166;
-export const FIGURE_H = 240;
+// The figure's drawn size on the spec's 390 dp screen. Tap margins are sized for it; on a narrower phone the figure
+// scales down a little and the margins with it (about 40 dp at 360 dp wide).
+const FIGURE_W = 166;
+const FIGURE_H = 240;
 const MIN_HIT_DP = 44;
 const SCALE = Math.min(FIGURE_W / VIEW_W, FIGURE_H / VIEW_H);
 
@@ -31,14 +33,16 @@ function indexed(side: Side): Indexed[] {
  * under every muscle, the selected group outlined in the accent. Each region is its own tap target; small ones get
  * a 44 x 44 dp margin underneath.
  */
-export function Figure({ side, status, selected, onSelect }: {
+export function Figure({ side, status, selected, onSelect, active = true }: {
   side: Side; status: Record<GroupId, GroupStatus>; selected: GroupId | null; onSelect(g: GroupId): void;
+  /** False while the screen is covered: every loop stops. */
+  active?: boolean;
 }) {
   const regions = indexed(side);
   const groups = [...new Set(regions.map(r => r.group))];
   const hit = MIN_HIT_DP / SCALE;
   const glow = `glow-${side}`;
-  const motion = useMotion();
+  const motion = useMotion(active);
   // One clock per side for every recovering outline, one for every bounce (Soft spec, Animations).
   const march = useSharedValue(0);
   const bounce = useSharedValue(1);
@@ -56,7 +60,8 @@ export function Figure({ side, status, selected, onSelect }: {
     };
   }, [motion, march, bounce]);
   return (
-    <Svg width={FIGURE_W} height={FIGURE_H} viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}>
+    // Fills its panel (166 x 240 inside the spec's 172 x 248); the viewBox keeps the body's shape at any width.
+    <Svg width="100%" height="100%" viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}>
       <Defs>
         <Filter id={glow} x="-30%" y="-30%" width="160%" height="160%">
           <FeGaussianBlur in="SourceGraphic" stdDeviation={3.5} result="blur" />

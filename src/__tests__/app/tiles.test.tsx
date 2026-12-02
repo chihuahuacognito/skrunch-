@@ -52,3 +52,17 @@ test('the selected tile has a 3 dp accent outline, offset 2', async () => {
   expect(styleOf('group-card-quads')).toMatchObject({ outlineWidth: 3, outlineOffset: 2, outlineColor: tokens.color.pri });
   expect(styleOf('group-card-chest').outlineWidth).toBeUndefined();
 });
+
+test('the progress ring is drawn on a canvas big enough for its 6 dp stroke (radius 14 + 3 = 17 from centre)', async () => {
+  await render(<MuscleTiles status={status} selected={null} onOpen={() => {}} />);
+  const ring = within(screen.getByTestId('group-card-quads')).getByTestId('ring');
+  const width = ring.props.width ?? StyleSheet.flatten(ring.props.style)?.width;
+  expect(Number(width)).toBeGreaterThanOrEqual(34);
+});
+
+test('inactive tiles (Home covered by another screen) do not spin', async () => {
+  const s = { ...status, back: st(6, 12, 3) };
+  await render(<MuscleTiles status={s} selected={null} onOpen={() => {}} active={false} />);
+  expect(screen.getAllByTestId('icon-recovering').length).toBeGreaterThan(0);
+  expect(screen.queryAllByTestId('spin')).toHaveLength(0);
+});

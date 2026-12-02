@@ -91,3 +91,11 @@ describe('animations', () => {
     expect(screen.queryAllByTestId(/^outline-front-core-/)).toHaveLength(3);
   });
 });
+
+test('an inactive figure (Home covered by another screen) runs no animation', async () => {
+  const s = { ...status, core: { ...status.core, recency: 'recovering' as const, daysSince: 3, sets: 3 }, back: { ...status.back, recency: 'rested' as const, daysSince: 6, sets: 3 } };
+  await render(<Figure side="back" status={s} selected={null} onSelect={() => {}} active={false} />);
+  expect(screen.queryAllByTestId(/^(march|bounce)-/)).toHaveLength(0);
+  await render(<Figure side="front" status={s} selected={null} onSelect={() => {}} active={false} />);
+  expect(screen.queryAllByTestId(/^(march|bounce)-/)).toHaveLength(0);
+});

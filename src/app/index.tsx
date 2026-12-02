@@ -1,14 +1,15 @@
-import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useIsFocused, useRouter } from 'expo-router';
+import { useEffect, useMemo } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { blockState, cardioWeek, groupStatus, tonightSummary, type GroupId } from '../builder';
+import { blockState, cardioWeek, groupStatus, tonightSummary } from '../builder';
 import { ActionButtons } from '../features/home/ActionButtons';
 import { tonightLabel, weekTotals } from '../features/home/derive';
 import { FigureCard } from '../features/home/FigureCard';
 import { MuscleTiles } from '../features/home/MuscleTiles';
 import { StatBubbles } from '../features/home/StatBubbles';
 import { TonightPill } from '../features/home/TonightPill';
+import { useSelection } from '../features/home/useSelection';
 import { useTonight } from '../features/tonight/useTonight';
 import { tokens } from '../theme/tokens';
 
@@ -24,8 +25,9 @@ export default function Home() {
   const cardio = useMemo(() => cardioWeek(input), [input]);
   const tonight = useMemo(() => tonightSummary(input), [input]);
   const deload = useMemo(() => blockState(history, today).deload, [history, today]);
-  // Tapping the figure selects (and outlines the tile); tapping the selected muscle again opens it (plan, call 2).
-  const [selected, setSelected] = useState<GroupId | null>(null);
+  const { selected, select, open } = useSelection(g => router.push(`/group/${g}`));
+  // Home stays mounted under every other screen; its loops run only while it is on top.
+  const focused = useIsFocused();
 
   useEffect(() => {
     if (!ready || !claimReopen()) return;
@@ -35,8 +37,6 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);
 
-  const open = (g: GroupId) => router.push(`/group/${g}`);
-  const select = (g: GroupId) => (g === selected ? open(g) : setSelected(g));
   if (!ready) return <View style={styles.root} />;
   const pill = tonightLabel(tonight.groups, state.lastGroup);
   return (
@@ -50,8 +50,8 @@ export default function Home() {
           onHistory={() => router.push('/history')}
           onCardio={() => router.push('/cardio')}
         />
-        <FigureCard status={status} selected={selected} onSelect={select} />
-        <MuscleTiles status={status} selected={selected} onOpen={open} />
+        <FigureCard status={status} selected={selected} onSelect={select} active={focused} />
+        <MuscleTiles status={status} selected={selected} onOpen={open} active={focused} />
         <View style={styles.bottom}>
           {tonight.sets > 0 ? (
             <TonightPill group={pill.group} extra={pill.extra} sets={tonight.sets} firstSetAt={state.firstSetAt} onPress={open} />

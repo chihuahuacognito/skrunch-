@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { StyleSheet } from 'react-native';
 import { isZone2, type SessionLog } from '../../builder';
 import { LIBRARY } from '../../ui/library';
@@ -170,4 +171,34 @@ test('after the 04:00 rollover the pill disappears', async () => {
   });
   await waitFor(() => expect(screen.queryByTestId('tonight-pill')).toBeNull());
   expect(within(screen.getByTestId('group-card-quads')).getByText('Yesterday')).toBeTruthy();
+});
+
+describe('review fixes', () => {
+  test('opening a muscle from the figure clears the selection, so Home is not left with a frozen muscle', async () => {
+    await open();
+    await act(async () => fireEvent.press(screen.getByTestId('hit-back-hamstrings-0')));
+    await act(async () => fireEvent.press(screen.getByTestId('hit-back-hamstrings-0')));
+    expect(await screen.findByTestId('screen-group-hamstrings')).toBeTruthy();
+    await act(async () => router.back());
+    expect(StyleSheet.flatten((await screen.findByTestId('group-card-hamstrings')).props.style).outlineWidth).toBeUndefined();
+  });
+
+  test('the bubble numbers stay on one line, shrinking to fit', async () => {
+    await open();
+    for (const id of ['bubble-sets', 'bubble-behind', 'bubble-zone2']) {
+      const big = screen.getByTestId(`${id}-value`);
+      expect(big.props.numberOfLines).toBe(1);
+      expect(big.props.adjustsFontSizeToFit).toBe(true);
+    }
+  });
+
+  test('the figure panels share the card width instead of a fixed 172 dp', async () => {
+    await open();
+    for (const side of ['front', 'back']) {
+      const style = StyleSheet.flatten(screen.getByTestId(`panel-${side}`).props.style);
+      expect(style.width).toBeUndefined();
+      expect(style.flex).toBe(1);
+      expect(style.aspectRatio).toBeCloseTo(172 / 248);
+    }
+  });
 });

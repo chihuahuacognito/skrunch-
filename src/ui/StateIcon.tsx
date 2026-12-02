@@ -11,10 +11,10 @@ const SPIN_MS = 1400;
  * A tile's or legend chip's state mark (Soft spec, Animations): just = filled dot, recovering = spinner,
  * rested = dot inside a ring, never = dashed ring. Only the spinner moves, and not under reduce motion.
  */
-export function StateIcon({ recency, color, testID }: { recency: Recency; color: string; testID?: string }) {
+export function StateIcon({ recency, color, testID, active = true }: { recency: Recency; color: string; testID?: string; active?: boolean }) {
   const id = testID ?? `icon-${recency}`;
   if (recency === 'just') return <View testID={id} style={[styles.box, { borderRadius: SIZE / 2, backgroundColor: color }]} />;
-  if (recency === 'recovering') return <Spinner testID={id} color={color} />;
+  if (recency === 'recovering') return <Spinner testID={id} color={color} active={active} />;
   if (recency === 'rested') {
     return (
       <View testID={id} style={[styles.box, styles.center]}>
@@ -27,8 +27,8 @@ export function StateIcon({ recency, color, testID }: { recency: Recency; color:
   return <View testID={id} style={[styles.box, styles.never, { borderColor: color }]} />;
 }
 
-function Spinner({ color, testID }: { color: string; testID: string }) {
-  const motion = useMotion();
+function Spinner({ color, testID, active }: { color: string; testID: string; active: boolean }) {
+  const motion = useMotion(active);
   const turn = useSharedValue(0);
   useEffect(() => {
     if (!motion) return;

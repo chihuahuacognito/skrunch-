@@ -18,13 +18,13 @@ export function StatBubbles({ totals, deload, zone2Minutes, zone2Target, onHisto
         style={[styles.bubble, styles.sets]}
       >
         <View style={styles.numbers}>
-          <Text style={[styles.big, { color: tokens.color.onpri }]}>{setsText(totals.sets)}</Text>
-          <Text style={[styles.of, { color: tokens.color.onpri }]}>{` / ${setsText(totals.target)}`}</Text>
+          <Text testID="bubble-sets-value" numberOfLines={1} adjustsFontSizeToFit style={[styles.big, styles.shrink, { color: tokens.color.onpri }]}>{setsText(totals.sets)}</Text>
+          <Text numberOfLines={1} style={[styles.of, { color: tokens.color.onpri }]}>{` / ${setsText(totals.target)}`}</Text>
         </View>
         <Text style={[styles.caption, { color: tokens.color.onpri }]}>{caption}</Text>
       </Bubble>
       <Bubble testID="bubble-behind" style={[styles.bubble, styles.behind]}>
-        <Text style={[styles.big, { color: tokens.color.onerrc }]}>{String(totals.behind)}</Text>
+        <Text testID="bubble-behind-value" numberOfLines={1} adjustsFontSizeToFit style={[styles.big, { color: tokens.color.onerrc }]}>{String(totals.behind)}</Text>
         <Text style={[styles.caption, { color: tokens.color.onerrc }]}>behind</Text>
       </Bubble>
       <Bubble
@@ -33,7 +33,7 @@ export function StatBubbles({ totals, deload, zone2Minutes, zone2Target, onHisto
         onPress={onCardio}
         style={[styles.bubble, styles.zone2]}
       >
-        <Text style={[styles.big, { color: tokens.color.on }]}>{`${zone2Minutes}/${zone2Target}`}</Text>
+        <Text testID="bubble-zone2-value" numberOfLines={1} adjustsFontSizeToFit style={[styles.big, { color: tokens.color.on }]}>{`${zone2Minutes}/${zone2Target}`}</Text>
         <Text style={[styles.caption, { color: tokens.color.onv }]}>Zone 2 min</Text>
       </Bubble>
     </View>
@@ -64,6 +64,8 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.85 },
   numbers: { flexDirection: 'row', alignItems: 'baseline' },
   big: { ...font(800), fontSize: 28, fontVariant: ['tabular-nums'] },
+  // The big number gives way to the ' / 82' beside it rather than wrapping (it shrinks to fit instead).
+  shrink: { flexShrink: 1 },
   of: { ...font(700), fontSize: 15, fontVariant: ['tabular-nums'] },
   caption: { ...font(500), fontSize: 13 },
 });
