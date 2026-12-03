@@ -22,7 +22,7 @@ export const NECK: Record<Side, string> = {
 
 /**
  * The box around every coordinate pair of an absolute M/C/L/Z path. Bezier control points are included, so the
- * box is a safe superset of the drawn shape (used for tap margins and the bounce centre).
+ * box is a safe superset of the drawn shape (used for tap margins).
  */
 export function pathBounds(d: string): Bounds {
   const n = (d.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);

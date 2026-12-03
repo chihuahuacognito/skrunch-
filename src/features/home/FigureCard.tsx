@@ -14,7 +14,7 @@ export function FigureCard({ status, selected, onSelect, active = true }: {
       <View style={styles.panels}>
         {(['front', 'back'] as const).map(side => (
           <View key={side} testID={`panel-${side}`} style={styles.panel}>
-            <Figure side={side} status={status} selected={selected} onSelect={onSelect} active={active} />
+            <Figure side={side} status={status} selected={selected} onSelect={onSelect} />
             <View style={styles.pill} pointerEvents="none">
               <Text style={styles.pillText}>{side === 'front' ? 'Front' : 'Back'}</Text>
             </View>

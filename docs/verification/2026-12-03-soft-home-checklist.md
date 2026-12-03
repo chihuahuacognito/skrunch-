@@ -26,17 +26,17 @@ A new APK build is needed (expo-font was added as a native module and a config p
 ## Figure
 
 - [ ] The glow shows under every muscle, and scrolling Home stays smooth (60 fps). If not, switch to plan call 7's fallback (a 50%-opacity copy, stroke 6, underneath).
-- [ ] Recovering muscles (2–4 days): the dashed yellow outline marches around the edge with no jump when it loops.
-- [ ] Ready muscles (5+ days): a short bounce every 2.8 s, staying in place (no drift to a corner). This animates rn-svg's native `matrix` prop. If nothing bounces, report it.
+- [ ] Recovering muscles (2–4 days): a still dashed yellow outline. The figure no longer animates (the loops redrew every glow in software each frame and stalled scrolling).
+- [ ] Scrolling Home and swiping between screens feel fluid, with no stutter.
 - [ ] Tiny muscles (calves, forearms) are easy to tap. The first tap outlines the muscle and its tile, and a second tap opens the group.
-- [ ] The selected muscle stops animating.
-- [ ] Open a group from the figure, then go Back: nothing is still selected, and every muscle animates again.
-- [ ] During a workout on the group screen, the phone stays cool and smooth (Home's animations pause while it is covered).
+- [ ] The selected muscle shows the purple accent outline instead of its dashed one.
+- [ ] Open a group from the figure, then go Back: nothing is still selected, and the tile spinners turn again.
+- [ ] During a workout on the group screen, the phone stays cool and smooth (the tile spinners on Home pause while it is covered).
 
 ## Motion
 
 - [ ] The tile and legend spinners turn once every 1.4 s.
-- [ ] Android Settings > Accessibility > Remove animations: every animation stops. Recovering muscles keep a still dashed outline.
+- [ ] Android Settings > Accessibility > Remove animations: the tile spinners stop.
 
 ## Behaviour
 

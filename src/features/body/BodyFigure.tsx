@@ -1,9 +1,6 @@
 import Svg, { Defs, Ellipse, FeGaussianBlur, FeMerge, FeMergeNode, Filter, Path, Rect } from 'react-native-svg';
-import { useEffect } from 'react';
-import { cancelAnimation, Easing, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import type { GroupId, GroupStatus } from '../../builder';
 import { tokens } from '../../theme/tokens';
-import { useMotion } from '../../ui/motion';
 import { FEET, HANDS, HEAD, NECK, REGIONS, SILHOUETTE, VIEW_H, VIEW_W, type Side } from './anatomy';
 import { MuscleGroup, type Indexed } from './MuscleGroup';
 
@@ -13,10 +10,6 @@ const FIGURE_W = 166;
 const FIGURE_H = 240;
 const MIN_HIT_DP = 44;
 const SCALE = Math.min(FIGURE_W / VIEW_W, FIGURE_H / VIEW_H);
-
-const MARCH_MS = 1300;
-const BOUNCE_STILL_MS = 1680;
-const BOUNCE_STEP_MS = 224;
 
 /** Regions of one side, each numbered within its group (testIDs use the number). */
 function indexed(side: Side): Indexed[] {
@@ -32,33 +25,19 @@ function indexed(side: Side): Indexed[] {
  * One side of the anatomical figure (Soft spec, Body figure). Fill colour = recency, fill opacity = volume, a glow
  * under every muscle, the selected group outlined in the accent. Each region is its own tap target; small ones get
  * a 44 x 44 dp margin underneath.
+ *
+ * Nothing here animates, on purpose: on Android react-native-svg redraws the whole figure in software on the UI
+ * thread for every frame of any animation inside it, and each glowing group allocates a full-size bitmap and a new
+ * blur per redraw. The Soft spec's marching outline and bounce stalled scrolling and swipes on Home (2026-12-03).
+ * Drawn once, the figure is cached as a bitmap and costs nothing while still.
  */
-export function Figure({ side, status, selected, onSelect, active = true }: {
+export function Figure({ side, status, selected, onSelect }: {
   side: Side; status: Record<GroupId, GroupStatus>; selected: GroupId | null; onSelect(g: GroupId): void;
-  /** False while the screen is covered: every loop stops. */
-  active?: boolean;
 }) {
   const regions = indexed(side);
   const groups = [...new Set(regions.map(r => r.group))];
   const hit = MIN_HIT_DP / SCALE;
   const glow = `glow-${side}`;
-  const motion = useMotion(active);
-  // One clock per side for every recovering outline, one for every bounce (Soft spec, Animations).
-  const march = useSharedValue(0);
-  const bounce = useSharedValue(1);
-  useEffect(() => {
-    if (!motion) return;
-    march.value = withRepeat(withTiming(-24, { duration: MARCH_MS, easing: Easing.linear }), -1);
-    // Still for 0-60% of 2.8 s, bounce 1 -> 1.08 -> 0.98 -> 1.03 -> 1 over 60-92%, still again to 100%.
-    const step = (to: number) => withTiming(to, { duration: BOUNCE_STEP_MS });
-    bounce.value = withRepeat(withSequence(withTiming(1, { duration: BOUNCE_STILL_MS }), step(1.08), step(0.98), step(1.03), step(1), step(1)), -1);
-    return () => {
-      cancelAnimation(march);
-      cancelAnimation(bounce);
-      march.value = 0;
-      bounce.value = 1;
-    };
-  }, [motion, march, bounce]);
   return (
     // Fills its panel (166 x 240 inside the spec's 172 x 248); the viewBox keeps the body's shape at any width.
     <Svg width="100%" height="100%" viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}>
@@ -82,9 +61,6 @@ export function Figure({ side, status, selected, onSelect, active = true }: {
           regions={regions.filter(r => r.group === g)}
           status={status[g]}
           selected={selected === g}
-          motion={motion}
-          march={march}
-          bounce={bounce}
           glow={glow}
         />
       ))}

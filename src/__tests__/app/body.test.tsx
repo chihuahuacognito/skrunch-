@@ -56,46 +56,29 @@ test('fill is the state colour at the volume opacity; calves are dashed', async 
   expect(String(screen.getByTestId('muscle-front-calves-0').props.strokeDasharray)).toMatch(/^3\D+3$/);
 });
 
-describe('animations', () => {
+// The figure never animates: react-native-svg redraws the whole figure in software on Android, every glow blur
+// included, for each frame of any animation inside it, which stalled scrolling and swipes on Home.
+describe('state marks', () => {
   const at = (g: GroupId, daysSince: number) => ({ ...status[g], recency: recencyOf(daysSince), daysSince, sets: 3 });
-  const animated = { ...status, core: at('core', 3), back: at('back', 6), chest: at('chest', 0), calves: at('calves', 2) };
-  afterEach(() => jest.mocked(useReducedMotion).mockReturnValue(false));
+  const marked = { ...status, core: at('core', 3), back: at('back', 6), chest: at('chest', 0), calves: at('calves', 2) };
 
-  test('recovering muscles march, ready muscles bounce, just trained and never trained stay still', async () => {
-    await render(<Figure side="front" status={animated} selected={null} onSelect={() => {}} />);
-    expect(screen.queryAllByTestId(/^march-front-core-/)).toHaveLength(3);
-    expect(screen.queryAllByTestId(/^march-front-calves-/)).toHaveLength(2);
-    expect(screen.queryAllByTestId(/^march-front-chest-/)).toHaveLength(0);
-    expect(screen.queryByTestId('bounce-front-chest')).toBeNull();
-    expect(screen.queryByTestId('bounce-front-quads')).toBeNull();
-    await render(<Figure side="back" status={animated} selected={null} onSelect={() => {}} />);
-    expect(screen.getByTestId('bounce-back-back')).toBeTruthy();
+  test('recovering muscles get a still dashed outline; nothing on the figure animates', async () => {
+    await render(<Figure side="front" status={marked} selected={null} onSelect={() => {}} />);
+    expect(screen.queryAllByTestId(/^outline-front-core-/)).toHaveLength(3);
+    expect(screen.queryAllByTestId(/^outline-front-calves-/)).toHaveLength(2);
+    expect(screen.queryAllByTestId(/^outline-front-chest-/)).toHaveLength(0);
+    expect(screen.queryAllByTestId(/^(march|bounce)-/)).toHaveLength(0);
+    await render(<Figure side="back" status={marked} selected={null} onSelect={() => {}} />);
+    expect(screen.queryAllByTestId(/^(march|bounce)-/)).toHaveLength(0);
   });
 
-  test('recovering calves march instead of the fixed 3 3 dash', async () => {
-    await render(<Figure side="front" status={animated} selected={null} onSelect={() => {}} />);
+  test('recovering calves take the outline instead of the fixed 3 3 dash', async () => {
+    await render(<Figure side="front" status={marked} selected={null} onSelect={() => {}} />);
     expect(screen.getByTestId('muscle-front-calves-0').props.strokeDasharray).toBeUndefined();
   });
 
-  test('the selected muscle stops animating', async () => {
-    await render(<Figure side="front" status={animated} selected="core" onSelect={() => {}} />);
-    expect(screen.queryAllByTestId(/^march-front-core-/)).toHaveLength(0);
-    await render(<Figure side="back" status={animated} selected="back" onSelect={() => {}} />);
-    expect(screen.queryByTestId('bounce-back-back')).toBeNull();
+  test('the selected muscle shows the accent outline, not the recovering one', async () => {
+    await render(<Figure side="front" status={marked} selected="core" onSelect={() => {}} />);
+    expect(screen.queryAllByTestId(/^outline-front-core-/)).toHaveLength(0);
   });
-
-  test('reduce motion leaves every muscle still, with the recovering outline drawn static', async () => {
-    jest.mocked(useReducedMotion).mockReturnValue(true);
-    await render(<Figure side="front" status={animated} selected={null} onSelect={() => {}} />);
-    expect(screen.queryAllByTestId(/^(march|bounce)-/)).toHaveLength(0);
-    expect(screen.queryAllByTestId(/^outline-front-core-/)).toHaveLength(3);
-  });
-});
-
-test('an inactive figure (Home covered by another screen) runs no animation', async () => {
-  const s = { ...status, core: { ...status.core, recency: 'recovering' as const, daysSince: 3, sets: 3 }, back: { ...status.back, recency: 'rested' as const, daysSince: 6, sets: 3 } };
-  await render(<Figure side="back" status={s} selected={null} onSelect={() => {}} active={false} />);
-  expect(screen.queryAllByTestId(/^(march|bounce)-/)).toHaveLength(0);
-  await render(<Figure side="front" status={s} selected={null} onSelect={() => {}} active={false} />);
-  expect(screen.queryAllByTestId(/^(march|bounce)-/)).toHaveLength(0);
 });
