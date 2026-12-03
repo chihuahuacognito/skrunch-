@@ -17,6 +17,8 @@ export const MIGRATIONS: string[] = [
    CREATE TABLE settings (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);`,
   `ALTER TABLE logged_exercises ADD COLUMN planned_sets INTEGER;`,
   `ALTER TABLE logged_sets ADD COLUMN logged_at INTEGER;`,
+  `CREATE TABLE group_lineups (group_id TEXT NOT NULL, position INTEGER NOT NULL, exercise_id TEXT NOT NULL, role TEXT NOT NULL, PRIMARY KEY (group_id, exercise_id));
+   CREATE TABLE group_lineup_seeded (group_id TEXT PRIMARY KEY NOT NULL);`,
 ];
 
 /** Brings the database up to the latest schema. Safe to run on every launch. */
