@@ -41,7 +41,9 @@ export const tokens = {
     onokc: '#B8F0CF',
   },
   space: { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 40 },
-  radius: { card: 28, inner: 20, pill: 28, figure: 40, panel: 36, small: 10, chip: 12 },
+  radius: { card: 28, inner: 20, pill: 28, figure: 40, panel: 36, small: 10, chip: 12, tile: 18 },
+  // Five-step type scale for the group screen (weights 400/500/600 via font()).
+  type: { label: 12, sub: 14, body: 16, title: 20, display: 26 },
   font: { size: { label: 11, sub: 13, body: 15, name: 18, target: 24, title: 30 } },
 } as const;
 
