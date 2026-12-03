@@ -1,12 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  pickGroup, targetFor, type CardPick, type Feedback, type GroupId, type GroupInput, type History, type LoggedSet, type Role, type Target,
+  GROUPS, groupCandidates, naturalRole, pickGroup, roleWhenAdded, targetFor,
+  type CardPick, type Feedback, type GroupId, type GroupInput, type History, type LoggedSet, type Role, type Target,
 } from '../../builder';
 import { isInterval } from '../../builder/parts';
 import { impact, tick } from '../../haptics';
 import { clearRest, onRestAction, showRest } from '../../notify/rest';
 import { useDb } from '../../store/DbContext';
 import { loadHistory, setFeedback as saveFeedback } from '../../store/history';
+import {
+  addToLineup as storeAdd, loadLineups, removeEverywhere, removeFromLineup as storeRemove, restoreToLineup as storeRestore,
+  seedLineup, type Lineups,
+} from '../../store/lineups';
 import { appendSet, removeExercise, replaceSets, type LogMeta } from '../../store/log';
 import { loadTonight, saveTonight } from '../../store/tonight';
 import { emptyTonight, reduceTonight, restNotice, type TonightAction, type TonightState } from '../../tonight';
@@ -35,6 +40,7 @@ export function TonightProvider({ children }: { children: ReactNode }) {
   const today = useToday();
   const [history, setHistory] = useState<History>({ sessions: [], feedback: {} });
   const [state, setState] = useState<TonightState>(() => emptyTonight(today));
+  const [lineups, setLineups] = useState<Lineups>({});
   const [ready, setReady] = useState(false);
 
   const stateRef = useRef(state);
@@ -46,22 +52,29 @@ export function TonightProvider({ children }: { children: ReactNode }) {
     return p;
   }, []);
   const dispatch = useCallback((a: TonightAction) => setState(s => reduceTonight(s, a)), []);
+  // Read inside `run` tasks, so a queued write sees what the writes before it left.
+  const lineupsRef = useRef(lineups);
+  const commitLineups = useCallback((next: Lineups) => {
+    lineupsRef.current = next;
+    setLineups(next);
+  }, []);
 
   // Load (and reload on a new training day).
   useEffect(() => {
     let live = true;
     setReady(false);
     void run(async () => {
-      const [h, s] = await Promise.all([loadHistory(db), loadTonight(db, today)]);
+      const [h, s, l] = await Promise.all([loadHistory(db), loadTonight(db, today), loadLineups(db)]);
       if (!live) return;
       setHistory(h);
       setState(s);
+      commitLineups(l);
       setReady(true);
     });
     return () => {
       live = false;
     };
-  }, [db, today, run]);
+  }, [db, today, run, commitLineups]);
 
   // Persist every change of tonight's state, in order with the writes.
   useEffect(() => {
@@ -75,13 +88,16 @@ export function TonightProvider({ children }: { children: ReactNode }) {
   );
   const input = useMemo<GroupInput>(() => ({ library: LIBRARY, history, today }), [history, today]);
 
+  // The first list holding the exercise, else its natural role. An id a library rebuild dropped is an accessory.
   const roleOf = useCallback((id: string): Role => {
-    for (const cards of Object.values(stateRef.current.cards)) {
-      const card = cards?.find(c => c.exerciseId === id);
-      if (card) return card.role;
+    const e = BY_ID.get(id);
+    if (!e) return 'accessory';
+    for (const g of GROUPS) {
+      const pick = lineups[g]?.find(c => c.exerciseId === id);
+      if (pick) return pick.role;
     }
-    return 'accessory';
-  }, []);
+    return naturalRole(e);
+  }, [lineups]);
   const doneSets = useCallback((id: string): LoggedSet[] =>
     // Only the day's 'free' row, as appendSet counts: an old focus row for today must not shift the dot index.
     history.sessions.filter(s => s.date === today && s.focus === 'free').flatMap(s => s.exercises).filter(x => x.exerciseId === id).flatMap(x => x.sets),
@@ -102,8 +118,12 @@ export function TonightProvider({ children }: { children: ReactNode }) {
 
   const setFeedback = useCallback((id: string, value: Feedback | null) => run(async () => {
     await saveFeedback(db, id, value);
+    if (value === 'never') {
+      await removeEverywhere(db, id);
+      commitLineups(await loadLineups(db));
+    }
     await reload();
-  }), [db, run, reload]);
+  }), [db, run, reload, commitLineups]);
 
   const logDot = useCallback((id: string, index: number, target: Target, intervals: boolean) => run(async () => {
     const written = await appendSet(db, today, id, setOf(target), meta(target, intervals), index);
@@ -140,13 +160,42 @@ export function TonightProvider({ children }: { children: ReactNode }) {
     await reload();
   }), [db, today, run, dispatch, reload]);
 
-  const openGroup = useCallback((group: GroupId): CardPick[] => {
-    const cards = stateRef.current.cards[group] ?? pickGroup({ library: LIBRARY, history: prior, today }, group).cards;
-    dispatch({ type: 'open', group, cards, now: Date.now() });
-    return cards;
-  }, [prior, today, dispatch]);
+  // Call inside `run` only. Seeds a never-seeded group from today's pick; an emptied group stays empty.
+  const ensureSeeded = useCallback(async (group: GroupId) => {
+    if (lineupsRef.current[group] !== undefined) return;
+    await seedLineup(db, group, pickGroup({ library: LIBRARY, history: prior, today }, group).cards);
+    commitLineups(await loadLineups(db));
+  }, [db, prior, today, commitLineups]);
 
-  const promote = useCallback((group: GroupId, exerciseId: string) => dispatch({ type: 'promote', group, exerciseId }), [dispatch]);
+  const openGroup = useCallback((group: GroupId) => {
+    dispatch({ type: 'open', group, now: Date.now() });
+    void run(() => ensureSeeded(group));
+  }, [dispatch, run, ensureSeeded]);
+
+  const lineupOf = useCallback((group: GroupId): CardPick[] | null => lineups[group] ?? null, [lineups]);
+
+  const addToLineup = useCallback((group: GroupId, exerciseId: string) => run(async () => {
+    const e = BY_ID.get(exerciseId);
+    if (!e) return;
+    await ensureSeeded(group);
+    const hasMain = (lineupsRef.current[group] ?? []).some(p => p.role === 'main');
+    await storeAdd(db, group, { exerciseId, role: roleWhenAdded(e, group, hasMain) });
+    commitLineups(await loadLineups(db));
+  }), [db, run, ensureSeeded, commitLineups]);
+
+  const removeFromLineup = useCallback((group: GroupId, exerciseId: string) => run(async () => {
+    const removed = await storeRemove(db, group, exerciseId);
+    commitLineups(await loadLineups(db));
+    return removed;
+  }), [db, run, commitLineups]);
+
+  const restoreToLineup = useCallback((group: GroupId, pick: CardPick, position: number) => run(async () => {
+    await storeRestore(db, group, pick, position);
+    commitLineups(await loadLineups(db));
+  }), [db, run, commitLineups]);
+
+  const candidatesFor = useCallback((group: GroupId) => groupCandidates(input, group), [input]);
+
   const restPlus = useCallback((seconds: number) => dispatch({ type: 'restPlus', seconds }), [dispatch]);
   const restSkip = useCallback(() => dispatch({ type: 'restEnd' }), [dispatch]);
   const reopenClaimed = useRef(false);
@@ -198,7 +247,8 @@ export function TonightProvider({ children }: { children: ReactNode }) {
   }, [ready, dispatch]);
 
   const api: TonightApi = {
-    ready, today, history, state, input, openGroup, promote, targetOf, logDot, complete, edit, undo, restPlus, restSkip, doneSets, claimReopen, setFeedback,
+    ready, today, history, state, input, openGroup, lineupOf, addToLineup, removeFromLineup, restoreToLineup, candidatesFor, roleOf,
+    targetOf, logDot, complete, edit, undo, restPlus, restSkip, doneSets, claimReopen, setFeedback,
   };
   return <TonightContext.Provider value={api}>{children}</TonightContext.Provider>;
 }

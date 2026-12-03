@@ -1,10 +1,11 @@
 import { act, render, waitFor } from '@testing-library/react-native';
 import * as Notifications from 'expo-notifications';
-import { targetFor, type Target } from '../../builder';
+import { groupCandidates, roleWhenAdded, targetFor, type Target } from '../../builder';
 import { TonightProvider } from '../../features/tonight/TonightProvider';
 import { useTonight, type TonightApi } from '../../features/tonight/useTonight';
 import { DbProvider } from '../../store/DbContext';
 import { loadHistory, saveSession } from '../../store/history';
+import { addToLineup as storeAdd, loadLineups, seedLineup } from '../../store/lineups';
 import { migrate } from '../../store/schema';
 import type { SqlDb } from '../../store/sql';
 import { nodeDb } from '../../store/test-utils/nodeDb';
@@ -15,6 +16,7 @@ import { LIBRARY } from '../../ui/library';
 jest.mock('../../haptics', () => ({ tick: jest.fn(), impact: jest.fn() }));
 
 const SQUAT = LIBRARY.find(e => e.id === 'Barbell_Squat')!;
+const LUNGES = LIBRARY.find(e => e.id === 'Dumbbell_Lunges')!;
 const squatTarget: Target = { ...targetFor(SQUAT, 'main', { sessions: [], feedback: {} }, '2026-11-25'), weight: 60, needsWeight: false };
 const mocked = Notifications as jest.Mocked<typeof Notifications>;
 
@@ -120,7 +122,8 @@ test('targets ignore tonight sets, so the target does not move mid-session', asy
   ] });
   await mount();
   await act(async () => { api.openGroup('quads'); });
-  expect(api.state.cards.quads?.[0]).toEqual({ exerciseId: 'Barbell_Squat', role: 'main' });
+  await waitFor(() => expect(api.lineupOf('quads')).not.toBeNull());
+  expect(api.lineupOf('quads')?.[0]).toEqual({ exerciseId: 'Barbell_Squat', role: 'main' });
   const before = api.targetOf('Barbell_Squat');
   expect(before).toMatchObject({ reps: 7, weight: 60 });
   await act(() => api.edit('Barbell_Squat', [{ weight: 60, reps: 7, seconds: null }], before, false));
@@ -131,7 +134,7 @@ test('a first-time lift takes tonight weight once the first set sets one', async
   await mount();
   expect(api.targetOf('Barbell_Squat')).toMatchObject({ weight: null, needsWeight: true });
   await act(() => api.edit('Barbell_Squat', [{ weight: 40, reps: 5, seconds: null }], squatTarget, false));
-  expect(api.targetOf('Barbell_Squat')).toMatchObject({ weight: 40, reps: 10, needsWeight: false }); // accessory: not on a card
+  expect(api.targetOf('Barbell_Squat')).toMatchObject({ weight: 40, reps: 5, needsWeight: false }); // in no list: its natural role, main
 });
 
 test('a day rollover reloads an empty tonight state', async () => {
@@ -146,16 +149,114 @@ test('a day rollover reloads an empty tonight state', async () => {
   expect(api.doneSets('Barbell_Squat')).toEqual([]);
 });
 
-test('openGroup freezes cards: a later call returns the same list', async () => {
+test('openGroup seeds the list once; a later open after logging keeps it', async () => {
   await mount();
-  let first: unknown;
-  await act(async () => { first = api.openGroup('quads'); });
+  expect(api.lineupOf('quads')).toBeNull();
+  await act(async () => { api.openGroup('quads'); });
+  await waitFor(() => expect(api.lineupOf('quads')).not.toBeNull());
+  const first = api.lineupOf('quads');
+  expect(first!.length).toBeGreaterThan(0);
   await act(() => api.logDot('Barbell_Squat', 0, squatTarget, false));
-  let second: unknown;
-  await act(async () => { second = api.openGroup('quads'); });
-  expect(second).toEqual(first);
+  await act(async () => { api.openGroup('quads'); });
+  await act(() => api.addToLineup('glutes', 'Barbell_Squat')); // a later write, to wait for the queue
+  expect(api.lineupOf('quads')).toEqual(first);
+  expect((await loadLineups(db)).quads).toEqual(first);
   expect(api.state.opened).toEqual(['quads']);
   expect(api.state.lastGroup).toBe('quads');
+});
+
+test('add appends with the right role; double add keeps one row', async () => {
+  await seedLineup(db, 'quads', []);
+  await mount();
+  expect(api.lineupOf('quads')).toEqual([]);
+  await act(async () => { await Promise.all([api.addToLineup('quads', 'Barbell_Squat'), api.addToLineup('quads', 'Barbell_Squat')]); });
+  await act(() => api.addToLineup('quads', 'Dumbbell_Lunges'));
+  expect(roleWhenAdded(SQUAT, 'quads', false)).toBe('main');
+  expect(roleWhenAdded(LUNGES, 'quads', true)).toBe('accessory');
+  const want = [{ exerciseId: 'Barbell_Squat', role: 'main' }, { exerciseId: 'Dumbbell_Lunges', role: 'accessory' }];
+  expect(api.lineupOf('quads')).toEqual(want);
+  expect((await loadLineups(db)).quads).toEqual(want);
+});
+
+test('remove then restore returns the original order', async () => {
+  await mount();
+  await act(async () => { api.openGroup('quads'); });
+  await waitFor(() => expect(api.lineupOf('quads')).not.toBeNull());
+  const original = api.lineupOf('quads')!;
+  expect(original.length).toBeGreaterThan(2);
+  const id = original[1].exerciseId;
+  let removed: Awaited<ReturnType<TonightApi['removeFromLineup']>> = null;
+  await act(async () => { removed = await api.removeFromLineup('quads', id); });
+  expect(removed).toEqual({ pick: original[1], position: 1 });
+  expect(api.lineupOf('quads')).toEqual(original.filter(p => p.exerciseId !== id));
+  await act(() => api.restoreToLineup('quads', removed!.pick, removed!.position));
+  expect(api.lineupOf('quads')).toEqual(original);
+  expect((await loadLineups(db)).quads).toEqual(original);
+});
+
+test('an emptied group is not re-seeded on the next open or after a reload', async () => {
+  await mount();
+  await act(async () => { api.openGroup('quads'); });
+  await waitFor(() => expect(api.lineupOf('quads')).not.toBeNull());
+  for (const p of api.lineupOf('quads')!) await act(async () => { await api.removeFromLineup('quads', p.exerciseId); });
+  expect(api.lineupOf('quads')).toEqual([]);
+  await act(async () => { api.openGroup('quads'); });
+  await act(() => api.addToLineup('glutes', 'Barbell_Squat')); // a later write, to wait for the queue
+  expect(api.lineupOf('quads')).toEqual([]);
+  await mount();
+  expect(api.lineupOf('quads')).toEqual([]);
+  await act(async () => { api.openGroup('quads'); });
+  await act(() => api.addToLineup('glutes', 'Dumbbell_Lunges'));
+  expect(api.lineupOf('quads')).toEqual([]);
+  expect((await loadLineups(db)).quads).toEqual([]);
+});
+
+test('Never removes the exercise from every list', async () => {
+  await mount();
+  await act(async () => { api.openGroup('quads'); });
+  await waitFor(() => expect(api.lineupOf('quads')).not.toBeNull());
+  await act(() => api.addToLineup('quads', 'Barbell_Squat'));
+  await act(() => api.addToLineup('glutes', 'Barbell_Squat'));
+  expect(api.lineupOf('quads')!.some(p => p.exerciseId === 'Barbell_Squat')).toBe(true);
+  expect(api.lineupOf('glutes')!.some(p => p.exerciseId === 'Barbell_Squat')).toBe(true);
+  await act(() => api.setFeedback('Barbell_Squat', 'never'));
+  expect(api.lineupOf('quads')!.some(p => p.exerciseId === 'Barbell_Squat')).toBe(false);
+  expect(api.lineupOf('glutes')!.some(p => p.exerciseId === 'Barbell_Squat')).toBe(false);
+  const stored = await loadLineups(db);
+  expect(Object.values(stored).flat().some(p => p!.exerciseId === 'Barbell_Squat')).toBe(false);
+});
+
+test('roleOf of a removed exercise falls back to its natural role, so its target is unchanged', async () => {
+  await saveSession(db, { date: '2026-11-20', focus: 'free', intervals: false, exercises: [
+    { exerciseId: 'Barbell_Squat', targetMin: 6, targetMax: 8, chip: null, plannedSets: 3, sets: [1, 2, 3].map(() => ({ weight: 60, reps: 6, seconds: null })) },
+  ] });
+  await mount();
+  await act(async () => { api.openGroup('quads'); });
+  await waitFor(() => expect(api.lineupOf('quads')).not.toBeNull());
+  expect(api.lineupOf('quads')![0]).toEqual({ exerciseId: 'Barbell_Squat', role: 'main' });
+  const before = api.targetOf('Barbell_Squat');
+  await act(async () => { await api.removeFromLineup('quads', 'Barbell_Squat'); });
+  expect(api.lineupOf('quads')!.some(p => p.exerciseId === 'Barbell_Squat')).toBe(false);
+  expect(api.targetOf('Barbell_Squat')).toEqual(before);
+});
+
+test('a list row whose id is not in the library does not throw', async () => {
+  await seedLineup(db, 'quads', []);
+  await storeAdd(db, 'quads', { exerciseId: 'Renamed_Long_Ago', role: 'main' });
+  await mount();
+  expect(api.lineupOf('quads')).toEqual([{ exerciseId: 'Renamed_Long_Ago', role: 'main' }]);
+  expect(api.roleOf('Renamed_Long_Ago')).toBe('accessory');
+  expect(() => api.targetOf('Barbell_Squat')).not.toThrow();
+  await act(async () => { api.openGroup('quads'); });
+  await act(() => api.addToLineup('quads', 'Dumbbell_Lunges'));
+  expect(api.lineupOf('quads')!.map(p => p.exerciseId)).toEqual(['Renamed_Long_Ago', 'Dumbbell_Lunges']);
+  expect((await loadLineups(db)).quads!.map(p => p.exerciseId)).toEqual(['Renamed_Long_Ago', 'Dumbbell_Lunges']);
+});
+
+test('candidatesFor lists the group candidates', async () => {
+  await mount();
+  expect(api.candidatesFor('quads')).toEqual(groupCandidates(api.input, 'quads'));
+  expect(api.candidatesFor('quads').length).toBeGreaterThan(0);
 });
 
 test('Complete set after "Rest over" (the rest already ended) still logs the next set', async () => {
