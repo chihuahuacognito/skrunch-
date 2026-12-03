@@ -80,7 +80,6 @@ export function LineupCard({ exerciseId, name, group, target, done, last, onSet,
           </Svg>
         </Pressable>
       </View>
-      <SetButtons exerciseId={exerciseId} count={target.sets} done={done.length} onTap={onSet} />
       {menu && (
         <View style={styles.menu}>
           <Pressable testID={`menu-edit-${exerciseId}`} accessibilityRole="button" onPress={pick(onEdit)} style={styles.item}>
@@ -94,6 +93,7 @@ export function LineupCard({ exerciseId, name, group, target, done, last, onSet,
           </Pressable>
         </View>
       )}
+      <SetButtons exerciseId={exerciseId} count={target.sets} done={done.length} onTap={onSet} />
     </View>
   );
 }
@@ -111,10 +111,7 @@ const styles = StyleSheet.create({
   targetText: { color: tokens.color.on, fontSize: tokens.type.title, ...font(600), fontVariant: ['tabular-nums'] },
   sub: { color: tokens.color.onv, fontSize: tokens.type.sub, ...font(400) },
   more: { width: 44, height: 44, marginTop: -6, marginRight: -6, alignItems: 'center', justifyContent: 'center' },
-  menu: {
-    position: 'absolute', top: 48, right: 10, zIndex: 5, width: 224, backgroundColor: tokens.color.schh, borderRadius: 16,
-    paddingVertical: 6, elevation: 8, shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 16, shadowOffset: { width: 0, height: 12 },
-  },
+  menu: { backgroundColor: tokens.color.schh, borderRadius: 16, paddingVertical: 6 },
   item: { minHeight: 48, justifyContent: 'center', paddingHorizontal: tokens.space.lg },
   itemText: { color: tokens.color.on, fontSize: tokens.type.body, ...font(400) },
   remove: { color: tokens.color.onerrc },

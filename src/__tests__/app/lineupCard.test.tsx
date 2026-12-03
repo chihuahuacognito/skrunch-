@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { View } from 'react-native';
 import type { LoggedSet, Target } from '../../builder';
 import { LineupCard } from '../../features/group/LineupCard';
 
@@ -59,4 +60,18 @@ test('the picture calls onWatch', async () => {
   const p = await setup();
   await fireEvent.press(screen.getByTestId('watch-Barbell_Squat'));
   expect(p.onWatch).toHaveBeenCalled();
+});
+
+test('an open menu sits in flow so its items stay tappable above a sibling card', async () => {
+  const onRemove = jest.fn();
+  const base = { name: 'Squat', group: 'quads' as const, target, done: [] as LoggedSet[], last: '', onSet: jest.fn(), onEdit: jest.fn(), onMarkAll: jest.fn(), onUndo: jest.fn(), onWatch: jest.fn() };
+  await render(
+    <View>
+      <LineupCard exerciseId="A" {...base} onRemove={onRemove} />
+      <LineupCard exerciseId="B" {...base} onRemove={jest.fn()} />
+    </View>,
+  );
+  await fireEvent.press(screen.getByTestId('menu-A'));
+  await fireEvent.press(screen.getByTestId('menu-remove-A'));
+  expect(onRemove).toHaveBeenCalledTimes(1);
 });

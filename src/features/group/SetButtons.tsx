@@ -43,5 +43,5 @@ const styles = StyleSheet.create({
   done: { backgroundColor: tokens.color.pri },
   next: { backgroundColor: 'rgba(203,184,255,0.12)', borderWidth: 2, borderColor: tokens.color.pri },
   later: { borderWidth: 1, borderColor: tokens.color.olv },
-  label: { fontSize: 15, ...font(600) },
+  label: { fontSize: tokens.type.body, ...font(600) },
 });
