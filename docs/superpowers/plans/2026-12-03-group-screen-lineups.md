@@ -46,7 +46,7 @@
   - "In tonight's list"
   - "Set N"
 - `ENOUGH_SETS` stays 8. The BEHIND rule stays `status.behind`. The toast lasts 5000 ms.
-- `pnpm`/`npm` scripts: `npx jest <path>` for tests, `npm run typecheck` for types.
+- Commands: `npx jest <path>` for tests, `npm run typecheck` for types.
 
 ## Review Focus
 
@@ -85,7 +85,7 @@
   - `removeEverywhere drops the id from every group`
   - `migrate from v4 adds the tables and keeps existing data` (save a session, run migrate: the session is still there and `loadLineups` returns `{}`)
 - [ ] **Step 2: Run** `npx jest src/store/lineups.test.ts`. Expected: FAIL, the module is not found.
-- [ ] **Step 3: Implement** migration 5 and `src/store/lineups.ts`. Use `inTransaction` from `src/store/log.ts`, or the pattern it uses, for the seed. Use `INSERT OR IGNORE` for add.
+- [ ] **Step 3: Implement** migration 5 and `src/store/lineups.ts`. Use `inTransaction` from `src/store/sql.ts` for the seed. Use `INSERT OR IGNORE` for add.
 - [ ] **Step 4: Run** `npx jest src/store`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(store): persistent per-group exercise lists`.
 
