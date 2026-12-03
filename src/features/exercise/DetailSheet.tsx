@@ -23,9 +23,11 @@ export function recentLogs(id: string, history: History, n = 5): string[] {
 }
 
 /** Large photos, instructions, the last 5 logs, More / Less / Never, and the post link for Instagram exercises. */
-export function DetailSheet({ exercise, group, history, feedback, onFeedback, onClose }: {
+export type DetailAction = { kind: 'add'; label: string; onPress(): void } | { kind: 'in' };
+
+export function DetailSheet({ exercise, group, history, feedback, onFeedback, onClose, action }: {
   exercise: Exercise | null; group?: GroupId; history: History; feedback: Feedback | undefined;
-  onFeedback(v: Feedback | null): void; onClose(): void;
+  onFeedback(v: Feedback | null): void; onClose(): void; action?: DetailAction;
 }) {
   const logs = exercise ? recentLogs(exercise.id, history) : [];
   return (
@@ -39,6 +41,16 @@ export function DetailSheet({ exercise, group, history, feedback, onFeedback, on
             <View style={styles.photo}>
               <ExercisePhoto exerciseId={exercise.id} size={240} group={group} initial={exercise.name[0]} webLink />
             </View>
+            {action?.kind === 'add' ? (
+              <Pressable testID="detail-add" accessibilityRole="button" onPress={action.onPress} style={styles.actionAdd}>
+                <Text style={styles.actionAddText}>{action.label}</Text>
+              </Pressable>
+            ) : null}
+            {action?.kind === 'in' ? (
+              <View testID="detail-in" style={styles.actionIn}>
+                <Text style={styles.actionInText}>In tonight's list</Text>
+              </View>
+            ) : null}
             <Text style={styles.title}>{exercise.name}</Text>
             {exercise.instructions.map((line, i) => <Text key={i} style={styles.line}>{line}</Text>)}
             <Text style={styles.heading}>Last 5</Text>
@@ -84,6 +96,10 @@ const styles = StyleSheet.create({
   chipOn: { backgroundColor: tokens.color.pric, borderColor: tokens.color.pric },
   chipText: { color: tokens.color.on, fontSize: 14, ...font(500) },
   chipTextOn: { color: tokens.color.onpric },
+  actionAdd: { minHeight: 52, borderRadius: 26, backgroundColor: tokens.color.pri, alignItems: 'center', justifyContent: 'center' },
+  actionAddText: { color: tokens.color.onpri, fontSize: tokens.type.body, ...font(600) },
+  actionIn: { minHeight: 52, borderRadius: 26, backgroundColor: tokens.color.okc, alignItems: 'center', justifyContent: 'center' },
+  actionInText: { color: tokens.color.onokc, fontSize: tokens.type.body, ...font(600) },
   link: { minHeight: 44, justifyContent: 'center' },
   linkText: { color: tokens.color.pri, fontSize: tokens.font.size.body, ...font(500) },
 });
