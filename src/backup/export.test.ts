@@ -1,4 +1,5 @@
 import { loadHistory, saveSession, setFeedback } from '../store/history';
+import { seedLineup } from '../store/lineups';
 import { migrate } from '../store/schema';
 import type { SqlDb } from '../store/sql';
 import { nodeDb } from '../store/test-utils/nodeDb';
@@ -19,9 +20,10 @@ test('the export carries sessions with planned sets and feedback', async () => {
   const out = JSON.parse(await historyExport(db, new Date(2026, 10, 23, 21, 5)));
   expect(out).toEqual({
     format: 'workout-history',
-    schema: 3,
+    schema: 4,
     exportedAt: '2026-11-23T21:05',
     feedback: { Leg_Press: 'more' },
+    lineups: {},
     sessions: (await loadHistory(db)).sessions,
   });
   expect(out.sessions[0].exercises[0].plannedSets).toBe(3);
@@ -29,7 +31,22 @@ test('the export carries sessions with planned sets and feedback', async () => {
 
 test('an empty database exports empty lists', async () => {
   const out = JSON.parse(await historyExport(db, new Date(2026, 0, 2, 7, 9)));
-  expect(out).toMatchObject({ exportedAt: '2026-01-02T07:09', feedback: {}, sessions: [] });
+  expect(out).toMatchObject({ exportedAt: '2026-01-02T07:09', feedback: {}, sessions: [], lineups: {} });
+});
+
+test('the export carries seeded lists in order', async () => {
+  await seedLineup(db, 'quads', [
+    { exerciseId: 'Leg_Press', role: 'main' },
+    { exerciseId: 'Leg_Extensions', role: 'accessory' },
+  ]);
+  const out = JSON.parse(await historyExport(db, new Date(2026, 10, 23)));
+  expect(out.schema).toBe(4);
+  expect(out.lineups).toEqual({
+    quads: [
+      { exerciseId: 'Leg_Press', role: 'main' },
+      { exerciseId: 'Leg_Extensions', role: 'accessory' },
+    ],
+  });
 });
 
 test('the export is indented for reading', async () => {
