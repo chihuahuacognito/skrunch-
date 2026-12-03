@@ -1,24 +1,21 @@
-import type { CardPick } from '../builder';
 import { emptyTonight, reduceTonight } from './reduce';
 import type { TonightAction } from './types';
 
 const empty = emptyTonight('2026-11-25');
-const cardsA: CardPick[] = [{ exerciseId: 'Barbell_Squat', role: 'main' }];
-const cardsB: CardPick[] = [{ exerciseId: 'Leg_Press', role: 'main' }];
-const open = (group: 'quads' | 'chest', cards: CardPick[], now: number): TonightAction => ({ type: 'open', group, cards, now });
+const open = (group: 'quads' | 'chest', now: number): TonightAction => ({ type: 'open', group, now });
 
 test('the empty state', () => {
   expect(empty).toEqual({
-    version: 2, date: '2026-11-25', rest: null, lastRest: null, opened: [], cards: {}, promoted: {}, lastGroup: null, lastActionAt: null, firstSetAt: null,
+    version: 3, date: '2026-11-25', rest: null, lastRest: null, opened: [], lastGroup: null, lastActionAt: null, firstSetAt: null,
   });
 });
 
-test('open records the group once, freezes its cards and sets lastGroup', () => {
-  const s = reduceTonight(reduceTonight(empty, open('quads', cardsA, 1)), open('quads', cardsB, 2));
+test('open records the group once and sets lastGroup', () => {
+  const s = reduceTonight(reduceTonight(empty, open('quads', 1)), open('quads', 2));
   expect(s.opened).toEqual(['quads']);
-  expect(s.cards.quads).toEqual(cardsA);
   expect(s.lastGroup).toBe('quads');
-  const t = reduceTonight(s, open('chest', cardsB, 3));
+  expect(s.lastActionAt).toBe(2);
+  const t = reduceTonight(s, open('chest', 3));
   expect(t.opened).toEqual(['quads', 'chest']);
   expect(t.lastGroup).toBe('chest');
 });
@@ -38,10 +35,4 @@ test('restStart sets endsAt = now + seconds * 1000; restPlus adds; restEnd clear
   expect(s.rest).toEqual({ ...rest, seconds: 135, endsAt: 136000 });
   expect(reduceTonight(s, { type: 'restEnd' }).rest).toBeNull();
   expect(reduceTonight(empty, { type: 'restPlus', seconds: 15 })).toBe(empty);
-});
-
-test('promote appends once', () => {
-  let s = reduceTonight(empty, { type: 'promote', group: 'quads', exerciseId: 'Hack_Squat' });
-  s = reduceTonight(s, { type: 'promote', group: 'quads', exerciseId: 'Hack_Squat' });
-  expect(s.promoted.quads).toEqual(['Hack_Squat']);
 });

@@ -13,8 +13,14 @@ export async function saveTonight(db: SqlDb, s: TonightState): Promise<void> {
 
 function parse(json: string): TonightState | null {
   try {
-    const s = JSON.parse(json) as TonightState;
-    return s?.version === 2 ? s : null;
+    const s = JSON.parse(json) as { version?: number };
+    if (s?.version === 3) return s as TonightState;
+    if (s?.version === 2) {
+      // An app update mid-evening: keep the running rest, drop the per-night card lists now kept per group.
+      const { cards: _cards, promoted: _promoted, ...rest } = s as Record<string, unknown>;
+      return { ...rest, version: 3 } as unknown as TonightState;
+    }
+    return null;
   } catch {
     return null;
   }

@@ -1,7 +1,7 @@
 import type { TonightAction, TonightState } from './types';
 
 export function emptyTonight(date: string): TonightState {
-  return { version: 2, date, rest: null, lastRest: null, opened: [], cards: {}, promoted: {}, lastGroup: null, lastActionAt: null, firstSetAt: null };
+  return { version: 3, date, rest: null, lastRest: null, opened: [], lastGroup: null, lastActionAt: null, firstSetAt: null };
 }
 
 export function reduceTonight(s: TonightState, a: TonightAction): TonightState {
@@ -10,14 +10,9 @@ export function reduceTonight(s: TonightState, a: TonightAction): TonightState {
       return {
         ...s,
         opened: s.opened.includes(a.group) ? s.opened : [...s.opened, a.group],
-        cards: s.cards[a.group] ? s.cards : { ...s.cards, [a.group]: a.cards },
         lastGroup: a.group,
         lastActionAt: a.now,
       };
-    case 'promote': {
-      const list = s.promoted[a.group] ?? [];
-      return list.includes(a.exerciseId) ? s : { ...s, promoted: { ...s.promoted, [a.group]: [...list, a.exerciseId] } };
-    }
     case 'logged':
       return { ...s, firstSetAt: s.firstSetAt ?? a.now, lastActionAt: a.now };
     case 'restStart':

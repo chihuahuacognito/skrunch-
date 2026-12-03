@@ -36,3 +36,23 @@ test('an unreadable row is dropped', async () => {
   await db.runAsync("INSERT INTO active_workout (id, date, state) VALUES (1, '2026-11-25', 'not json')");
   expect(await loadTonight(db, '2026-11-25')).toEqual(emptyTonight('2026-11-25'));
 });
+
+const v2 = (date: string) => ({
+  version: 2, date, rest: { endsAt: 9000, seconds: 120, exerciseId: 'Barbell_Squat', set: 1, of: 3 },
+  lastRest: { exerciseId: 'Barbell_Squat', set: 1, of: 3 }, opened: ['quads'],
+  cards: { quads: [{ exerciseId: 'Barbell_Squat', role: 'main' }] }, promoted: { quads: ['Hack_Squat'] },
+  lastGroup: 'quads', lastActionAt: 5, firstSetAt: 4,
+});
+
+test('a v2 state from today loads as v3 with rest, opened, lastRest and firstSetAt kept and cards/promoted gone', async () => {
+  const old = v2('2026-11-25');
+  await db.runAsync("INSERT INTO active_workout (id, date, state) VALUES (1, '2026-11-25', ?)", JSON.stringify(old));
+  const { cards, promoted, ...kept } = old;
+  expect(await loadTonight(db, '2026-11-25')).toEqual({ ...kept, version: 3 });
+});
+
+test('a v2 state from another day is still discarded', async () => {
+  await db.runAsync("INSERT INTO active_workout (id, date, state) VALUES (1, '2026-11-24', ?)", JSON.stringify(v2('2026-11-24')));
+  expect(await loadTonight(db, '2026-11-25')).toEqual(emptyTonight('2026-11-25'));
+  expect(await db.getFirstAsync('SELECT * FROM active_workout')).toBeNull();
+});
