@@ -1,5 +1,5 @@
 import { GROUPS } from './groups';
-import { cardioPicks, pickGroup } from './pick';
+import { cardioPicks, groupCandidates, naturalRole, pickGroup, roleWhenAdded } from './pick';
 import { byId, hist, lib, logged } from './test-utils/fixtures';
 import type { Feedback, GroupInput, SessionLog } from './types';
 
@@ -70,4 +70,23 @@ test('cardio picks split Zone 2 and interval items', () => {
   expect(zone2).toEqual(expect.arrayContaining(['Walking_Treadmill', 'Bicycling_Stationary', 'Rowing_Stationary']));
   expect(intervals).toEqual(expect.arrayContaining(['burpees', 'Battling_Ropes', 'air-bike-intervals']));
   expect(zone2.some(id => intervals.includes(id))).toBe(false);
+});
+
+test('an added Barbell_Squat is main in quads only when the group has no main yet', () => {
+  expect(roleWhenAdded(byId('Barbell_Squat'), 'quads', false)).toBe('main');
+  expect(roleWhenAdded(byId('Barbell_Squat'), 'quads', true)).toBe('accessory');
+});
+
+test('Leg_Extensions is accessory in quads', () => {
+  expect(roleWhenAdded(byId('Leg_Extensions'), 'quads', false)).toBe('accessory');
+});
+
+test('naturalRole: a squat is main, a curl is accessory', () => {
+  expect(naturalRole(byId('Barbell_Squat'))).toBe('main');
+  expect(naturalRole(byId('Barbell_Curl'))).toBe('accessory');
+});
+
+test('groupCandidates is the pickGroup cards then more, in ranked order', () => {
+  const { cards, more } = pickGroup(input(), 'quads');
+  expect(groupCandidates(input(), 'quads')).toEqual([...cards.map(c => c.exerciseId), ...more]);
 });

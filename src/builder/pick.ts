@@ -1,6 +1,6 @@
 import type { Exercise, Pattern } from '../library/types';
 import { daysBetween } from './dates';
-import { GROUP_MUSCLES, type GroupId } from './groups';
+import { GROUPS, GROUP_MUSCLES, type GroupId } from './groups';
 import { isInterval, isZone2 } from './parts';
 import { hash01, isMainLift } from './select';
 import type { Role } from './target';
@@ -85,6 +85,24 @@ export function pickGroup(input: GroupInput, group: GroupId): { cards: CardPick[
     rest = rest.slice(1);
   }
   return { cards, more: rest.map(e => e.id) };
+}
+
+/** The role an exercise takes when the owner adds it to a group: main only if the group has none yet and it qualifies. */
+export function roleWhenAdded(e: Exercise, group: GroupId, hasMain: boolean): Role {
+  return !hasMain && isMainLift(e, MAIN_PATTERNS[group]) ? 'main' : 'accessory';
+}
+
+/** The role an exercise has on its own merits, for when its group's lineup no longer says. */
+export function naturalRole(e: Exercise): Role {
+  const isMain = GROUPS.some(g =>
+    e.primary.some(m => GROUP_MUSCLES[g].includes(m)) && isMainLift(e, MAIN_PATTERNS[g]));
+  return isMain ? 'main' : 'accessory';
+}
+
+/** Every exercise the owner could add to a group, best first. */
+export function groupCandidates(input: GroupInput, group: GroupId): string[] {
+  const { cards, more } = pickGroup(input, group);
+  return [...cards.map(c => c.exerciseId), ...more];
 }
 
 /** Zone 2 and interval items for the Cardio screen, recently done first. */
