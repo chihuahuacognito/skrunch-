@@ -102,29 +102,6 @@ export async function removeExercise(db: SqlDb, date: string, exerciseId: string
   await inTransaction(db, tx => remove(tx, date, exerciseId));
 }
 
-export interface Span { first: number; last: number }
-
-/** First and last set time (ms) on one day; null when nothing timed is logged there. */
-export async function daySpan(db: SqlDb, date: string): Promise<Span | null> {
-  const row = await db.getFirstAsync<{ first: number | null; last: number | null }>(
-    'SELECT MIN(s.logged_at) AS first, MAX(s.logged_at) AS last FROM logged_sets s ' +
-    'JOIN logged_exercises x ON x.id = s.logged_exercise_id JOIN sessions d ON d.id = x.session_id ' +
-    'WHERE d.date = ? AND s.logged_at IS NOT NULL',
-    date,
-  );
-  return row?.first == null || row.last == null ? null : { first: row.first, last: row.last };
-}
-
-/** First and last set time (ms) per training day, for History's minutes. Days logged before v4 have no times. */
-export async function dayTimes(db: SqlDb): Promise<Record<string, { first: number; last: number }>> {
-  const rows = await db.getAllAsync<{ date: string; first: number; last: number }>(
-    'SELECT d.date AS date, MIN(s.logged_at) AS first, MAX(s.logged_at) AS last FROM logged_sets s ' +
-    'JOIN logged_exercises x ON x.id = s.logged_exercise_id JOIN sessions d ON d.id = x.session_id ' +
-    'WHERE s.logged_at IS NOT NULL GROUP BY d.date',
-  );
-  return Object.fromEntries(rows.map(r => [r.date, { first: r.first, last: r.last }]));
-}
-
 /** Every logged-exercise row of the exercise (or of every exercise, when null) on the date, in any session there. */
 async function rowsOn(tx: SqlDb, date: string, exerciseId: string | null) {
   return tx.getAllAsync<{ id: number; session_id: number; exercise_id: string }>(

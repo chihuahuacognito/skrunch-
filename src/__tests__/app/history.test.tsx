@@ -54,12 +54,13 @@ test('export saves through the remembered folder and shows the file name', async
   expect(JSON.parse(__fake.folders.get(__fake.PICKED)!.get('workout-history-2026-11-25.json')!).sessions).toHaveLength(1);
 });
 
-test('a day row shows its minutes from the first to the last set', async () => {
+test('a day row shows its set count and no minutes (logging time is not training time)', async () => {
   await appendSet(db, '2026-11-25', 'Barbell_Squat', { weight: 60, reps: 6, seconds: null }, { plannedSets: 3, targetMin: 6, targetMax: 8, intervals: false }, 0, 1_000_000);
   await appendSet(db, '2026-11-25', 'Barbell_Squat', { weight: 60, reps: 6, seconds: null }, { plannedSets: 3, targetMin: 6, targetMax: 8, intervals: false }, 1, 1_000_000 + 34 * 60_000);
   await renderApp({ history: HistoryScreen }, { db, initialUrl: '/history' });
   expect(await screen.findByText('Wed 25 Nov · Quads')).toBeTruthy();
-  expect(screen.getByText('2 sets · 34 min')).toBeTruthy();
+  expect(screen.getByText('2 sets')).toBeTruthy();
+  expect(screen.queryByText(/min/)).toBeNull();
 });
 
 test('a whole day moves to the day before, merging into nothing there', async () => {

@@ -11,8 +11,6 @@ import { progressOf } from '../features/history/progress';
 import { ProgressLine } from '../features/history/ProgressLine';
 import { useTonight } from '../features/tonight/useTonight';
 import { useDb } from '../store/DbContext';
-import { dayTimes } from '../store/log';
-import { useLoad } from '../ui/useLoad';
 import { font } from '../theme/font';
 import { tokens } from '../theme/tokens';
 import { dayLabel } from '../ui/labels';
@@ -38,7 +36,6 @@ export default function HistoryScreen() {
   const router = useRouter();
   const db = useDb();
   const { ready, input, today, history, moveDay, deleteDay } = useTonight();
-  const times = useLoad(() => dayTimes(db), [db, history]);
   const days = useMemo(() => trainingDaysList(input), [input]);
   const [open, setOpen] = useState<string | null>(null);
   const [chart, setChart] = useState<string | null>(null);
@@ -82,13 +79,11 @@ export default function HistoryScreen() {
         ) : days.map(d => {
           const groups = d.groups.map(g => GROUP_LABEL[g]).join(', ') || 'Cardio';
           const expanded = open === d.date;
-          const t = times?.[d.date];
-          const minutes = t ? Math.round((t.last - t.first) / 60_000) : 0;
           return (
             <View key={d.date} style={styles.day}>
               <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setOpen(expanded ? null : d.date)} style={styles.dayHead}>
                 <Text style={styles.dayText}>{`${dayLabel(d.date)} · ${groups}`}</Text>
-                <Text style={styles.sub}>{`${d.sets} ${d.sets === 1 ? 'set' : 'sets'}${minutes > 0 ? ` · ${minutes} min` : ''}`}</Text>
+                <Text style={styles.sub}>{`${d.sets} ${d.sets === 1 ? 'set' : 'sets'}`}</Text>
               </Pressable>
               {expanded ? d.exercises.map((x, i) => {
                 const key = `${d.date}-${x.exerciseId}`;

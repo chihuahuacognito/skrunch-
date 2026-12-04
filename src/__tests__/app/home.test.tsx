@@ -114,30 +114,15 @@ test('the Stretch button opens Stretch', async () => {
   expect(await screen.findByTestId('screen-stretch')).toBeTruthy();
 });
 
-/** Stamps today's logged sets: the first `firstAgo` minutes ago, every other one `lastAgo` minutes ago. */
-const timeSets = async (firstAgo: number, lastAgo: number) => {
-  await db.runAsync('UPDATE logged_sets SET logged_at = ?', NOW.getTime() - lastAgo * 60_000);
-  await db.runAsync('UPDATE logged_sets SET logged_at = ? WHERE rowid = (SELECT MIN(rowid) FROM logged_sets)', NOW.getTime() - firstAgo * 60_000);
-};
-
 test('the Tonight pill appears after the first set, names the group, and reopens it', async () => {
   await saveSession(db, squat('2026-11-25', 6));
-  await timeSets(34, 2);
   await saveTonight(db, { ...emptyTonight('2026-11-25'), lastGroup: 'quads' });
   await open();
   const pill = within(await screen.findByTestId('tonight-pill'));
   expect(pill.getByText('Tonight · Quads')).toBeTruthy();
-  expect(pill.getByText('6 sets · 34 min')).toBeTruthy();
+  expect(pill.getByText('6 sets')).toBeTruthy();
   await act(async () => fireEvent.press(screen.getByTestId('tonight-pill')));
   expect(await screen.findByTestId('screen-group-quads')).toBeTruthy();
-});
-
-test('once idle, the minutes stop at the last set', async () => {
-  await saveSession(db, squat('2026-11-25', 6));
-  await timeSets(90, 50);
-  await saveTonight(db, { ...emptyTonight('2026-11-25'), lastGroup: 'quads' });
-  await open();
-  expect(within(await screen.findByTestId('tonight-pill')).getByText('6 sets · 40 min')).toBeTruthy();
 });
 
 test('with sets but no muscle group tonight the pill only says Tonight and stays put', async () => {
@@ -146,12 +131,11 @@ test('with sets but no muscle group tonight the pill only says Tonight and stays
     exercises: [{ exerciseId: ZONE2_ID, targetMin: 1, targetMax: 1, chip: null, plannedSets: 1, sets: [{ weight: 0, reps: null, seconds: 600 }] }],
   };
   await saveSession(db, walk);
-  await timeSets(1, 1);
   await saveTonight(db, emptyTonight('2026-11-25'));
   await open();
   const pill = within(await screen.findByTestId('tonight-pill'));
   expect(pill.getByText('Tonight')).toBeTruthy();
-  expect(pill.getByText('1 set · 1 min')).toBeTruthy();
+  expect(pill.getByText('1 set')).toBeTruthy();
   await act(async () => fireEvent.press(screen.getByTestId('tonight-pill')));
   expect(screen.getByTestId('bubble-sets')).toBeTruthy();
 });

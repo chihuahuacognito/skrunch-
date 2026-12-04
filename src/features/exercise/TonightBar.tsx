@@ -3,14 +3,11 @@ import Svg, { Path } from 'react-native-svg';
 import { GROUP_LABEL, type GroupId } from '../../builder';
 import { font } from '../../theme/font';
 import { tokens } from '../../theme/tokens';
-import type { Span } from '../../store/log';
-import { useSessionMinutes } from '../home/TonightPill';
 
-/** One-line dock row: a Home icon button, a chip per group opened tonight (current one filled), and "N sets · M min". Scrolls sideways, never wraps. */
-export function TonightBar({ opened, current, sets, span, onHome, onGroup }: {
-  opened: GroupId[]; current: GroupId; sets: number; span: Span | null; onHome(): void; onGroup(g: GroupId): void;
+/** One-line dock row: a Home icon button, a chip per group opened tonight (current one filled), and "N sets". Scrolls sideways, never wraps. */
+export function TonightBar({ opened, current, sets, onHome, onGroup }: {
+  opened: GroupId[]; current: GroupId; sets: number; onHome(): void; onGroup(g: GroupId): void;
 }) {
-  const minutes = useSessionMinutes(span);
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
       <Pressable testID="chip-home" accessibilityRole="button" accessibilityLabel="Home" onPress={onHome} style={styles.home}>
@@ -33,7 +30,7 @@ export function TonightBar({ opened, current, sets, span, onHome, onGroup }: {
           </Pressable>
         );
       })}
-      <Text style={styles.count}>{`${sets} sets · ${minutes} min`}</Text>
+      <Text style={styles.count}>{`${sets} ${sets === 1 ? 'set' : 'sets'}`}</Text>
     </ScrollView>
   );
 }

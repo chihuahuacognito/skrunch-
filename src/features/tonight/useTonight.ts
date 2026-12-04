@@ -1,6 +1,5 @@
 import { createContext, useContext } from 'react';
 import type { CardPick, Feedback, GroupId, GroupInput, History, LoggedSet, Role, Target } from '../../builder';
-import type { Span } from '../../store/log';
 import type { ExercisePref } from '../../store/prefs';
 import type { Plan, TonightState } from '../../tonight';
 
@@ -10,8 +9,6 @@ export interface TonightApi {
   /** Everything logged, tonight included. */
   history: History;
   state: TonightState;
-  /** First and last set time logged today, for tonight's minutes; null before the first set. */
-  span: Span | null;
   /** History, tonight included, for status and summaries. */
   input: GroupInput;
   /** Marks the group opened tonight and, the first time ever, seeds its list from today's pick. */
