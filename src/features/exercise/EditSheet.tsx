@@ -5,7 +5,10 @@ import { tokens } from '../../theme/tokens';
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
-export interface EditValues { weight: number | null; reps: number | null; minutes: number | null; sets: number }
+/** `sets` and `rest` are only edited in plan mode; null hides them (timed work). */
+export interface EditValues { weight: number | null; reps: number | null; minutes: number | null; sets: number | null; rest: number | null }
+
+export type EditMode = 'weight' | 'plan' | 'set';
 
 /** A labelled stepper: minus, a typed value, plus. Never below `min`. */
 function Stepper({ label, noun, value, step, decimal, min = 0, max, onChange }: {
@@ -46,12 +49,12 @@ function Stepper({ label, noun, value, step, decimal, min = 0, max, onChange }: 
 }
 
 /**
- * Bottom sheet to say what was really done. `weight` mode only asks for the weight (a first-time lift);
- * `full` edits weight, reps (or minutes) and how many sets were done.
+ * Bottom sheet for one exercise. `weight` only asks for the weight (a first-time lift). `plan` sets tonight's weight
+ * and reps (or minutes) plus the sets and rest kept from now on. `set` corrects one logged set.
  */
-export function EditSheet({ visible, mode, title, initial, showWeight, weightStep, maxSets, onSave, onClose }: {
-  visible: boolean; mode: 'weight' | 'full'; title: string; initial: EditValues; showWeight: boolean; weightStep: number;
-  maxSets: number; onSave(v: EditValues): void; onClose(): void;
+export function EditSheet({ visible, mode, title, initial, showWeight, weightStep, minSets = 1, onSave, onClose }: {
+  visible: boolean; mode: EditMode; title: string; initial: EditValues; showWeight: boolean; weightStep: number;
+  minSets?: number; onSave(v: EditValues): void; onClose(): void;
 }) {
   const [v, setV] = useState(initial);
   useEffect(() => {
@@ -71,14 +74,17 @@ export function EditSheet({ visible, mode, title, initial, showWeight, weightSte
         {showWeight ? (
           <Stepper label="Weight" noun="weight" value={v.weight} step={weightStep} decimal onChange={weight => setV({ ...v, weight })} />
         ) : null}
-        {mode === 'full' && v.reps !== null ? (
+        {mode !== 'weight' && v.reps !== null ? (
           <Stepper label="Reps" noun="reps" value={v.reps} step={1} decimal={false} min={1} onChange={reps => setV({ ...v, reps: reps ?? 1 })} />
         ) : null}
-        {mode === 'full' && v.minutes !== null ? (
+        {mode !== 'weight' && v.minutes !== null ? (
           <Stepper label="Minutes" noun="minutes" value={v.minutes} step={5} decimal={false} min={1} onChange={minutes => setV({ ...v, minutes: minutes ?? 1 })} />
         ) : null}
-        {mode === 'full' ? (
-          <Stepper label="Sets" noun="sets" value={v.sets} step={1} decimal={false} min={0} max={maxSets} onChange={sets => setV({ ...v, sets: sets ?? 0 })} />
+        {mode === 'plan' && v.sets !== null ? (
+          <Stepper label="Sets" noun="sets" value={v.sets} step={1} decimal={false} min={Math.max(1, minSets)} max={10} onChange={sets => setV({ ...v, sets: sets ?? minSets })} />
+        ) : null}
+        {mode === 'plan' && v.rest !== null ? (
+          <Stepper label="Rest (seconds)" noun="rest" value={v.rest} step={15} decimal={false} min={0} max={600} onChange={rest => setV({ ...v, rest: rest ?? 0 })} />
         ) : null}
         <View style={styles.actions}>
           <Pressable accessibilityRole="button" onPress={onClose} style={styles.cancel}>

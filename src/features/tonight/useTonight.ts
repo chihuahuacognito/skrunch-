@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react';
 import type { CardPick, Feedback, GroupId, GroupInput, History, LoggedSet, Role, Target } from '../../builder';
-import type { TonightState } from '../../tonight';
+import type { ExercisePref } from '../../store/prefs';
+import type { Plan, TonightState } from '../../tonight';
 
 export interface TonightApi {
   ready: boolean;
@@ -23,11 +24,16 @@ export interface TonightApi {
   candidatesFor(group: GroupId): string[];
   /** The role from the first list holding the exercise, else its natural role; an id not in the library is an accessory. */
   roleOf(exerciseId: string): Role;
-  /** Tonight's target, from history before tonight, so it never moves mid-session. */
+  /** Tonight's target: from history before tonight (so it never moves mid-session), kept sets and rest, tonight's plan. */
   targetOf(exerciseId: string): Target;
-  logDot(exerciseId: string, index: number, target: Target, intervals: boolean): Promise<void>;
+  /** Logs the next set at the target, on screen at once; the write follows. Does nothing once every set is done. */
+  logNext(exerciseId: string, target: Target, intervals: boolean): Promise<void>;
+  /** Logs every set still to do at the target, in one write. */
   complete(exerciseId: string, target: Target, intervals: boolean): Promise<void>;
-  edit(exerciseId: string, sets: LoggedSet[], target: Target, intervals: boolean): Promise<void>;
+  /** Corrects one logged set (what was really lifted). */
+  editSet(exerciseId: string, index: number, set: LoggedSet, target: Target, intervals: boolean): Promise<void>;
+  /** Tonight's weight, reps or minutes, and the kept sets and rest for the exercise from now on. */
+  setPlan(exerciseId: string, plan: Plan, pref: Partial<ExercisePref>): Promise<void>;
   undo(exerciseId: string): Promise<void>;
   restPlus(seconds: number): void;
   restSkip(): void;

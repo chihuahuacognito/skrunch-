@@ -6,16 +6,14 @@ export interface SqlDb {
   runAsync(sql: string, ...params: SqlParam[]): Promise<{ lastInsertRowId: number; changes: number }>;
   getAllAsync<T>(sql: string, ...params: SqlParam[]): Promise<T[]>;
   getFirstAsync<T>(sql: string, ...params: SqlParam[]): Promise<T | null>;
-  /** expo-sqlite only: runs the task on its own connection so no other query can slip into the transaction. */
-  withExclusiveTransactionAsync?(task: (txn: SqlDb) => Promise<void>): Promise<void>;
 }
 
-/** Runs the task atomically: everything it writes lands, or nothing does. */
+/**
+ * Runs the task atomically on the main connection: everything it writes lands, or nothing does. Every write goes
+ * through TonightProvider's one-at-a-time queue, so no other write can slip in (expo-sqlite's exclusive variant
+ * opened a new native connection per call, which made each logged set slow).
+ */
 export async function inTransaction(db: SqlDb, task: (tx: SqlDb) => Promise<void>): Promise<void> {
-  if (db.withExclusiveTransactionAsync) {
-    await db.withExclusiveTransactionAsync(task);
-    return;
-  }
   await db.execAsync('BEGIN');
   try {
     await task(db);

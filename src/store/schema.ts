@@ -19,7 +19,18 @@ export const MIGRATIONS: string[] = [
   `ALTER TABLE logged_sets ADD COLUMN logged_at INTEGER;`,
   `CREATE TABLE group_lineups (group_id TEXT NOT NULL, position INTEGER NOT NULL, exercise_id TEXT NOT NULL, role TEXT NOT NULL, PRIMARY KEY (group_id, exercise_id));
    CREATE TABLE group_lineup_seeded (group_id TEXT PRIMARY KEY NOT NULL);`,
+  `CREATE TABLE exercise_prefs (exercise_id TEXT PRIMARY KEY NOT NULL, sets INTEGER, rest_seconds INTEGER);
+   CREATE INDEX sessions_date ON sessions(date);`,
 ];
+
+/**
+ * Opens the app's database: write-ahead logging (a set is one small append, not a full journal sync), then migrate.
+ * expo-sqlite's onInit.
+ */
+export async function initDb(db: SqlDb): Promise<void> {
+  await db.execAsync('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;');
+  await migrate(db);
+}
 
 /** Brings the database up to the latest schema. Safe to run on every launch. */
 export async function migrate(db: SqlDb): Promise<void> {

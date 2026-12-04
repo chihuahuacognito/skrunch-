@@ -48,7 +48,7 @@ test('a v2 state from today loads as v3 with rest, opened, lastRest and firstSet
   const old = v2('2026-11-25');
   await db.runAsync("INSERT INTO active_workout (id, date, state) VALUES (1, '2026-11-25', ?)", JSON.stringify(old));
   const { cards, promoted, ...kept } = old;
-  expect(await loadTonight(db, '2026-11-25')).toEqual({ ...kept, version: 3 });
+  expect(await loadTonight(db, '2026-11-25')).toEqual({ ...kept, version: 3, plans: {} });
 });
 
 test('a v2 state from another day is still discarded', async () => {

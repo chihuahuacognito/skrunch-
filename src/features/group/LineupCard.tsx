@@ -1,28 +1,50 @@
-import { useState, type ReactNode } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { GROUP_LABEL, type GroupId, type LoggedSet, type Target } from '../../builder';
 import { font } from '../../theme/font';
 import { tokens } from '../../theme/tokens';
+import { CardioTimer } from '../exercise/CardioTimer';
 import { doneText, targetText } from '../exercise/text';
 import { ExercisePhoto } from '../photo/ExercisePhoto';
 import { SetButtons } from './SetButtons';
 
 const CHECK = 'M5 12.5l4.5 4.5L19 7.5';
+// Tunable: a finished card stays open this long before folding, so fast taps never land on the card below.
+const SETTLE_MS = 1200;
 
 /**
  * Compact exercise card shared by the group and Cardio screens: photo, name, tappable target, last time, overflow menu
- * and one button per set (or `timer` for timed work). Collapses to a green row when complete. Remove shows only with
- * `onRemove` and a `group`.
+ * and one button per set (Start timer and Done for timed work). Folds to a green row once complete; tapping that row
+ * opens it again. Remove shows only with `onRemove` and a `group`. Handlers take the exercise id, so a screen can pass
+ * the same functions to every card and unchanged cards skip renders.
  */
-export function LineupCard({ exerciseId, name, group, target, done, last, onSet, onEdit, onMarkAll, onRemove, onUndo, onWatch, timer }: {
-  exerciseId: string; name: string; group?: GroupId; target: Target; done: LoggedSet[]; last: string;
-  onSet(i: number): void; onEdit(): void; onMarkAll(): void; onRemove?(): void; onUndo(): void; onWatch(): void; timer?: ReactNode;
+export const LineupCard = memo(function LineupCard({
+  exerciseId, name, group, target, done, last, cue, timed, onSet, onHold, onEdit, onMarkAll, onRemove, onUndo, onWatch,
+}: {
+  exerciseId: string; name: string; group?: GroupId; target: Target; done: LoggedSet[]; last: string; cue?: boolean; timed?: boolean;
+  onSet(id: string): void; onHold(id: string, index: number): void; onEdit(id: string): void; onMarkAll(id: string): void;
+  onRemove?(id: string): void; onUndo(id: string): void; onWatch(id: string): void;
 }) {
   const [menu, setMenu] = useState(false);
-  const pick = (fn: () => void) => () => { setMenu(false); fn(); };
+  const pick = (fn: (id: string) => void) => () => { setMenu(false); fn(exerciseId); };
+  const complete = done.length >= target.sets;
+  const [open, setOpen] = useState(false);
+  // Completed by a tap just now: stay open a moment (fast taps would otherwise hit the next card as this one folds).
+  const [settling, setSettling] = useState(false);
+  const wasComplete = useRef(complete);
+  useEffect(() => {
+    if (complete && !wasComplete.current) {
+      setSettling(true);
+      const t = setTimeout(() => setSettling(false), SETTLE_MS);
+      wasComplete.current = complete;
+      return () => clearTimeout(t);
+    }
+    if (!complete) setOpen(false);
+    wasComplete.current = complete;
+  }, [complete]);
 
-  if (done.length >= target.sets) {
+  if (complete && !open && !settling) {
     return (
       <View testID={`lineup-card-${exerciseId}`} style={styles.doneRow}>
         <View style={styles.badge}>
@@ -30,11 +52,17 @@ export function LineupCard({ exerciseId, name, group, target, done, last, onSet,
             <Path d={CHECK} />
           </Svg>
         </View>
-        <View style={styles.doneText}>
+        <Pressable
+          testID={`open-${exerciseId}`}
+          accessibilityRole="button"
+          accessibilityLabel={`${name}, done. Open to change a set`}
+          onPress={() => setOpen(true)}
+          style={styles.doneText}
+        >
           <Text style={[styles.name, { color: tokens.color.onokc }]}>{name}</Text>
           <Text style={[styles.sub, { color: tokens.color.onokc }]}>{doneText(done)}</Text>
-        </View>
-        <Pressable testID={`undo-${exerciseId}`} accessibilityRole="button" accessibilityLabel="Undo" onPress={onUndo} style={styles.undo}>
+        </Pressable>
+        <Pressable testID={`undo-${exerciseId}`} accessibilityRole="button" accessibilityLabel="Undo" onPress={() => onUndo(exerciseId)} style={styles.undo}>
           <Text style={styles.undoText}>Undo</Text>
         </Pressable>
       </View>
@@ -44,7 +72,7 @@ export function LineupCard({ exerciseId, name, group, target, done, last, onSet,
   return (
     <View testID={`lineup-card-${exerciseId}`} style={styles.card}>
       <View style={styles.top}>
-        <Pressable testID={`watch-${exerciseId}`} accessibilityRole="button" accessibilityLabel={`Watch ${name} demo`} onPress={onWatch}>
+        <Pressable testID={`watch-${exerciseId}`} accessibilityRole="button" accessibilityLabel={`Watch ${name} demo`} onPress={() => onWatch(exerciseId)}>
           <ExercisePhoto exerciseId={exerciseId} size={48} group={group} initial={name[0]} animate={false} />
           <View style={styles.play}>
             <Svg width={10} height={10} viewBox="0 0 24 24" fill={tokens.color.on}>
@@ -53,12 +81,12 @@ export function LineupCard({ exerciseId, name, group, target, done, last, onSet,
           </View>
         </Pressable>
         <View style={styles.text}>
-          <Text style={styles.name}>{name}</Text>
+          <Text style={styles.name} onPress={complete ? () => setOpen(false) : undefined}>{name}</Text>
           <Pressable
             testID={`target-${exerciseId}`}
             accessibilityRole="button"
             accessibilityLabel={`Edit ${name} target`}
-            onPress={onEdit}
+            onPress={() => onEdit(exerciseId)}
             hitSlop={{ top: 8, bottom: 8 }}
             style={styles.target}
           >
@@ -88,7 +116,7 @@ export function LineupCard({ exerciseId, name, group, target, done, last, onSet,
       {menu && (
         <View style={styles.menu}>
           <Pressable testID={`menu-edit-${exerciseId}`} accessibilityRole="button" onPress={pick(onEdit)} style={styles.item}>
-            <Text style={styles.itemText}>Change weight or reps</Text>
+            <Text style={styles.itemText}>Change weight, reps, sets or rest</Text>
           </Pressable>
           <Pressable testID={`menu-all-${exerciseId}`} accessibilityRole="button" onPress={pick(onMarkAll)} style={styles.item}>
             <Text style={styles.itemText}>Mark all sets done</Text>
@@ -100,10 +128,12 @@ export function LineupCard({ exerciseId, name, group, target, done, last, onSet,
           ) : null}
         </View>
       )}
-      {timer ?? <SetButtons exerciseId={exerciseId} count={target.sets} done={done.length} onTap={onSet} />}
+      {timed
+        ? <CardioTimer exerciseId={exerciseId} onDone={() => onMarkAll(exerciseId)} />
+        : <SetButtons exerciseId={exerciseId} count={target.sets} done={done} cue={cue} onTap={() => onSet(exerciseId)} onHold={i => onHold(exerciseId, i)} />}
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   card: { backgroundColor: tokens.color.sc, borderRadius: tokens.radius.tile, padding: 10, gap: tokens.space.sm },

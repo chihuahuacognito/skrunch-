@@ -4,15 +4,14 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import {
-  GROUP_LABEL, GROUP_MUSCLES, GROUPS, INCREMENT_KG, groupCredit, isBodyweight, groupStatus, lastLogBefore, tonightSummary,
-  type GroupId, type LoggedSet, type PlannedExercise, type Target,
+  GROUP_LABEL, GROUP_MUSCLES, GROUPS, groupCredit, groupStatus, lastLogBefore, tonightSummary, type GroupId, type PlannedExercise,
 } from '../../builder';
 import { daysBetween } from '../../builder/dates';
 import { BUDGET_TO_REGION, warmup } from '../../builder/parts';
 import { DetailSheet, type DetailAction } from '../../features/exercise/DetailSheet';
-import { EditSheet, type EditValues } from '../../features/exercise/EditSheet';
 import { lastText, targetText } from '../../features/exercise/text';
 import { TonightBar } from '../../features/exercise/TonightBar';
+import { useExerciseEditor } from '../../features/exercise/useExerciseEditor';
 import { AddSheet, type AddRow } from '../../features/group/AddSheet';
 import { GroupHeader } from '../../features/group/GroupHeader';
 import { LineupCard } from '../../features/group/LineupCard';
@@ -23,6 +22,7 @@ import { tokens } from '../../theme/tokens';
 import { doseText } from '../../ui/format';
 import { LIBRARY } from '../../ui/library';
 import { Toast } from '../../ui/Toast';
+import { useEvent } from '../../ui/useEvent';
 
 // Tunable (spec 6.2): the soft "enough for tonight" mark, in direct sets for the group.
 const ENOUGH_SETS = 8;
@@ -30,7 +30,6 @@ const ENOUGH_SETS = 8;
 const BY_ID = new Map(LIBRARY.map(e => [e.id, e]));
 const NAMES = new Map(LIBRARY.map(e => [e.id, e.name]));
 
-type Editing = { id: string; mode: 'weight' | 'full'; then?: 'dot' | 'complete'; index?: number };
 type ToastState = { key: number; text: string; undo?: () => void };
 
 const isGroup = (v: unknown): v is GroupId => typeof v === 'string' && (GROUPS as readonly string[]).includes(v);
@@ -65,7 +64,7 @@ function Group({ group }: { group: GroupId }) {
   const api = useTonight();
   const { input, state, today, history } = api;
   const label = GROUP_LABEL[group];
-  const [editing, setEditing] = useState<Editing | null>(null);
+  const editor = useExerciseEditor();
   const [detail, setDetail] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   // Bumped on each open, so the Add sheet mounts fresh with an empty search.
@@ -85,8 +84,10 @@ function Group({ group }: { group: GroupId }) {
     const regions = [...new Set(GROUP_MUSCLES[group].map(m => BUDGET_TO_REGION[m]))];
     return warmup({ lib: LIBRARY, today, place: 'gym', used: new Set() }, regions, 3).items;
   }, [group, today]);
-  const directTonight = history.sessions.filter(s => s.date === today).flatMap(s => s.exercises)
-    .reduce((n, x) => n + (BY_ID.get(x.exerciseId) && groupCredit(BY_ID.get(x.exerciseId)!)[group] === 1 ? x.sets.length : 0), 0);
+  const directTonight = useMemo(() => history.sessions.filter(s => s.date === today).flatMap(s => s.exercises).reduce((n, x) => {
+    const e = BY_ID.get(x.exerciseId);
+    return n + (e && groupCredit(e)[group] === 1 ? x.sets.length : 0);
+  }, 0), [history, today, group]);
 
   const last = (id: string) => {
     const l = lastLogBefore(id, history, today);
@@ -102,18 +103,7 @@ function Group({ group }: { group: GroupId }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [addOpen, api.candidatesFor, api.targetOf, group, listed, addedNow]);
 
-  const onDot = (id: string, i: number) => {
-    if (i !== api.doneSets(id).length) return;
-    const t = api.targetOf(id);
-    if (t.needsWeight) return setEditing({ id, mode: 'weight', then: 'dot', index: i });
-    void api.logDot(id, i, t, false);
-  };
-  const onComplete = (id: string) => {
-    const t = api.targetOf(id);
-    if (t.needsWeight) return setEditing({ id, mode: 'weight', then: 'complete' });
-    void api.complete(id, t, false);
-  };
-  const onRemove = async (id: string) => {
+  const onRemove = useEvent(async (id: string) => {
     const text = removedText(NAMES.get(id) ?? id, group, api.doneSets(id).length);
     const removed = await api.removeFromLineup(group, id);
     if (!removed) return;
@@ -122,7 +112,14 @@ function Group({ group }: { group: GroupId }) {
       void api.restoreToLineup(group, removed.pick, removed.position);
     };
     setToast({ key: ++toastKey.current, text, undo });
-  };
+  });
+  // Stable handlers: every card gets the same functions, so a set logged on one card re-renders only that card.
+  const onSet = useEvent(editor.logNext);
+  const onHold = useEvent(editor.openSet);
+  const onEdit = useEvent(editor.openPlan);
+  const onMarkAll = useEvent(editor.markAll);
+  const onUndo = useEvent((id: string) => void api.undo(id));
+  const onWatch = useEvent((id: string) => setDetail(id));
   const add = (id: string) => {
     setAddedNow(a => (a.includes(id) ? a : [...a, id]));
     void api.addToLineup(group, id);
@@ -141,32 +138,6 @@ function Group({ group }: { group: GroupId }) {
     : listed.has(detail) ? { kind: 'in' }
     : { kind: 'add', label: `Add to ${label}`, onPress: () => { add(detail); setDetail(null); } };
 
-  const editTarget: Target | null = editing ? api.targetOf(editing.id) : null;
-  const editDone: LoggedSet[] = editing ? api.doneSets(editing.id) : [];
-  const editExercise = editing ? BY_ID.get(editing.id) : undefined;
-  const editInitial: EditValues = editTarget ? {
-    weight: editDone[0]?.weight ?? editTarget.weight ?? (editExercise?.equipment[0] === 'barbell' ? 20 : 10),
-    reps: editTarget.reps === null ? null : editDone[0]?.reps ?? editTarget.reps,
-    minutes: editTarget.minutes === null ? null : editDone[0]?.seconds ? Math.round(editDone[0].seconds / 60) : editTarget.minutes,
-    // Sets done tonight so far: opening Edit before any set and saving must not mark the exercise completed.
-    sets: editDone.length,
-  } : { weight: null, reps: null, minutes: null, sets: 0 };
-  // Loaded lifts always show their weight, even one once saved at 0 kg; bodyweight lifts never do.
-  const showWeight = !!editExercise && !isBodyweight(editExercise);
-  const save = (v: EditValues) => {
-    if (!editing || !editTarget) return;
-    const { id } = editing;
-    setEditing(null);
-    if (editing.mode === 'weight') {
-      const t = { ...editTarget, weight: v.weight, needsWeight: false };
-      if (editing.then === 'dot') void api.logDot(id, editing.index ?? 0, t, false);
-      else void api.complete(id, t, false);
-      return;
-    }
-    const set: LoggedSet = { weight: showWeight ? v.weight : editTarget.weight, reps: v.reps, seconds: v.minutes === null ? null : v.minutes * 60 };
-    void api.edit(id, Array.from({ length: v.sets }, () => set), editTarget, false);
-  };
-
   const home = () => (router.canGoBack() ? router.back() : router.replace('/'));
   return (
     <SafeAreaView testID={`screen-group-${group}`} style={styles.root} edges={['top', 'left', 'right']}>
@@ -184,12 +155,14 @@ function Group({ group }: { group: GroupId }) {
                 target={api.targetOf(id)}
                 done={api.doneSets(id)}
                 last={last(id)}
-                onSet={i => onDot(id, i)}
-                onEdit={() => setEditing({ id, mode: 'full' })}
-                onMarkAll={() => onComplete(id)}
-                onRemove={() => void onRemove(id)}
-                onUndo={() => void api.undo(id)}
-                onWatch={() => setDetail(id)}
+                cue={!state.rest && state.lastRest?.exerciseId === id}
+                onSet={onSet}
+                onHold={onHold}
+                onEdit={onEdit}
+                onMarkAll={onMarkAll}
+                onRemove={onRemove}
+                onUndo={onUndo}
+                onWatch={onWatch}
               />
             ))}
             <Pressable testID="add-exercise" accessibilityRole="button" onPress={openAdd} style={styles.add}>
@@ -223,17 +196,7 @@ function Group({ group }: { group: GroupId }) {
           onGroup={g => router.replace(`/group/${g}`)}
         />
       </View>
-      <EditSheet
-        visible={editing !== null}
-        mode={editing?.mode ?? 'full'}
-        title={editing ? (editing.mode === 'weight' ? `Weight for ${NAMES.get(editing.id)}` : `Edit ${NAMES.get(editing.id)}`) : ''}
-        initial={editInitial}
-        showWeight={showWeight}
-        weightStep={INCREMENT_KG[editExercise?.equipment[0] ?? 'other']}
-        maxSets={editTarget?.sets ?? 3}
-        onSave={save}
-        onClose={() => setEditing(null)}
-      />
+      {editor.sheet}
       {/* Stepped aside while the demo is up, so only one sheet is presented at a time; it comes back as it was. */}
       <AddSheet
         key={addKey}

@@ -7,19 +7,19 @@ const target: Target = { sets: 3, reps: 6, weight: 60, minutes: null, needsWeigh
 const set = (): LoggedSet => ({ reps: 6, weight: 60, seconds: null }) as LoggedSet;
 
 async function setup(done: LoggedSet[] = []) {
-  const p = { onSet: jest.fn(), onEdit: jest.fn(), onMarkAll: jest.fn(), onRemove: jest.fn(), onUndo: jest.fn(), onWatch: jest.fn() };
+  const p = { onSet: jest.fn(), onHold: jest.fn(), onEdit: jest.fn(), onMarkAll: jest.fn(), onRemove: jest.fn(), onUndo: jest.fn(), onWatch: jest.fn() };
   await render(<LineupCard exerciseId="Barbell_Squat" name="Squat" group="quads" target={target} done={done} last="Last: 9 days ago" {...p} />);
   return p;
 }
 
-test('only the next set button is enabled; tapping it calls onSet(1)', async () => {
+test('every set button logs the next set; holding a done set asks to change it', async () => {
   const p = await setup([set()]);
   expect(screen.getByText('Set 2')).toBeTruthy();
-  await fireEvent.press(screen.getByTestId('set-Barbell_Squat-0'));
-  await fireEvent.press(screen.getByTestId('set-Barbell_Squat-2'));
-  expect(p.onSet).not.toHaveBeenCalled();
-  await fireEvent.press(screen.getByTestId('set-Barbell_Squat-1'));
-  expect(p.onSet).toHaveBeenCalledWith(1);
+  for (const i of [0, 1, 2]) await fireEvent.press(screen.getByTestId(`set-Barbell_Squat-${i}`));
+  expect(p.onSet).toHaveBeenCalledTimes(3);
+  expect(p.onSet).toHaveBeenCalledWith('Barbell_Squat');
+  await fireEvent(screen.getByTestId('set-Barbell_Squat-0'), 'longPress');
+  expect(p.onHold).toHaveBeenCalledWith('Barbell_Squat', 0);
 });
 
 test('done sets show a check', async () => {
@@ -32,7 +32,7 @@ test('the menu offers edit, mark all and remove and calls each', async () => {
   const p = await setup();
   expect(screen.queryByText('Mark all sets done')).toBeNull();
   for (const [id, fn, label] of [
-    ['edit', p.onEdit, 'Change weight or reps'], ['all', p.onMarkAll, 'Mark all sets done'], ['remove', p.onRemove, 'Remove from Quads'],
+    ['edit', p.onEdit, 'Change weight, reps, sets or rest'], ['all', p.onMarkAll, 'Mark all sets done'], ['remove', p.onRemove, 'Remove from Quads'],
   ] as const) {
     await fireEvent.press(screen.getByTestId('menu-Barbell_Squat'));
     expect(screen.getByText(label)).toBeTruthy();
@@ -54,6 +54,8 @@ test('a complete card collapses to one row with Undo', async () => {
   expect(screen.queryByTestId('set-Barbell_Squat-0')).toBeNull();
   await fireEvent.press(screen.getByTestId('undo-Barbell_Squat'));
   expect(p.onUndo).toHaveBeenCalled();
+  await fireEvent.press(screen.getByTestId('open-Barbell_Squat'));
+  expect(screen.getByTestId('set-Barbell_Squat-0')).toBeTruthy();
 });
 
 test('the picture calls onWatch', async () => {
@@ -64,7 +66,7 @@ test('the picture calls onWatch', async () => {
 
 test('an open menu sits in flow so its items stay tappable above a sibling card', async () => {
   const onRemove = jest.fn();
-  const base = { name: 'Squat', group: 'quads' as const, target, done: [] as LoggedSet[], last: '', onSet: jest.fn(), onEdit: jest.fn(), onMarkAll: jest.fn(), onUndo: jest.fn(), onWatch: jest.fn() };
+  const base = { name: 'Squat', group: 'quads' as const, target, done: [] as LoggedSet[], last: '', onSet: jest.fn(), onHold: jest.fn(), onEdit: jest.fn(), onMarkAll: jest.fn(), onUndo: jest.fn(), onWatch: jest.fn() };
   await render(
     <View>
       <LineupCard exerciseId="A" {...base} onRemove={onRemove} />

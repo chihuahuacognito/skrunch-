@@ -29,6 +29,9 @@ export interface Target {
   needsWeight: boolean;
 }
 
+/** The owner's kept choices for an exercise; null or missing = the builder's default. */
+export interface TargetPref { sets?: number | null; restSeconds?: number | null }
+
 const BODYWEIGHT_KIT: readonly Equipment[] = ['bodyweight', 'pull-up bar', 'bench', 'mat'];
 
 /** No load to enter: no equipment, or only things you lift yourself on. */
@@ -44,25 +47,32 @@ export function isHit(log: LoggedExercise): boolean {
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
-function conditioningTarget(e: Exercise): Target {
+function conditioningTarget(e: Exercise, pref: TargetPref): Target {
   const timed = { sets: 1, reps: null, weight: null, restSeconds: 0, range: null, needsWeight: false };
   if (isZone2(e)) return { ...timed, minutes: ZONE2_MINUTES };
   if (e.dose.format === 'duration') return { ...timed, minutes: e.dose.minutes };
   const reps = e.dose.format === 'reps' ? e.dose.min : null;
-  return { sets: INTERVAL_ROUNDS, reps, minutes: null, weight: null, restSeconds: INTERVAL_REST, range: null, needsWeight: false };
+  return {
+    sets: pref.sets ?? INTERVAL_ROUNDS, reps, minutes: null, weight: null, restSeconds: pref.restSeconds ?? INTERVAL_REST, range: null, needsWeight: false,
+  };
 }
 
 /**
  * Tonight's exact target (double progression). A hit adds a rep up to the top of the range; every set at the top
- * adds the equipment increment and restarts at the bottom. A miss repeats the target. Deload: 2 sets, no progression.
+ * adds the equipment increment and restarts at the bottom. A miss repeats the target. Deload: at most 2 sets, no
+ * progression. `pref` holds the owner's kept sets and rest for the exercise.
  */
-export function targetFor(e: Exercise, role: Role, history: History, today: string): Target {
-  if (e.type === 'conditioning') return conditioningTarget(e);
+export function targetFor(e: Exercise, role: Role, history: History, today: string, pref: TargetPref = {}): Target {
+  if (e.type === 'conditioning') return conditioningTarget(e, pref);
   const dose = prescribeReps(e.dose, role);
   const range: [number, number] = dose.format === 'reps' ? [dose.min, dose.max] : [0, 0];
   const [min, max] = range;
   const { deload } = blockState(history, today);
-  const base = { sets: deload ? DELOAD_SETS : SETS, minutes: null, restSeconds: role === 'main' ? MAIN_REST : ACCESSORY_REST, range };
+  const sets = pref.sets ?? SETS;
+  const base = {
+    sets: deload ? Math.min(DELOAD_SETS, sets) : sets, minutes: null,
+    restSeconds: pref.restSeconds ?? (role === 'main' ? MAIN_REST : ACCESSORY_REST), range,
+  };
 
   const last = lastLog(e.id, history);
   const lastWeight = last?.sets[0]?.weight ?? null;

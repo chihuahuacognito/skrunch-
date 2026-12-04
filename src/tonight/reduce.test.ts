@@ -6,7 +6,7 @@ const open = (group: 'quads' | 'chest', now: number): TonightAction => ({ type: 
 
 test('the empty state', () => {
   expect(empty).toEqual({
-    version: 3, date: '2026-11-25', rest: null, lastRest: null, opened: [], lastGroup: null, lastActionAt: null, firstSetAt: null,
+    version: 3, date: '2026-11-25', rest: null, lastRest: null, opened: [], lastGroup: null, lastActionAt: null, firstSetAt: null, plans: {},
   });
 });
 
@@ -35,4 +35,9 @@ test('restStart sets endsAt = now + seconds * 1000; restPlus adds; restEnd clear
   expect(s.rest).toEqual({ ...rest, seconds: 135, endsAt: 136000 });
   expect(reduceTonight(s, { type: 'restEnd' }).rest).toBeNull();
   expect(reduceTonight(empty, { type: 'restPlus', seconds: 15 })).toBe(empty);
+});
+
+test('a plan is kept per exercise', () => {
+  const s = reduceTonight(emptyTonight('2026-11-25'), { type: 'plan', exerciseId: 'A', plan: { weight: 60, reps: 8, minutes: null } });
+  expect(s.plans).toEqual({ A: { weight: 60, reps: 8, minutes: null } });
 });

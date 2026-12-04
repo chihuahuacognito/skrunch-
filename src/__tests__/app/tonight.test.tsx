@@ -42,25 +42,26 @@ beforeEach(async () => {
 });
 afterEach(() => jest.useRealTimers());
 
-test('logDot writes a set and starts a 120 s rest; a repeated dot writes once', async () => {
+test('logNext writes a set and starts a 120 s rest; each tap logs the next set', async () => {
   await mount();
-  await act(() => api.logDot('Barbell_Squat', 0, squatTarget, false));
-  await act(() => api.logDot('Barbell_Squat', 0, squatTarget, false));
+  await act(() => api.logNext('Barbell_Squat', squatTarget, false));
   expect(await tonightSets('Barbell_Squat')).toEqual([{ weight: 60, reps: 5, seconds: null }]);
   expect(api.doneSets('Barbell_Squat')).toHaveLength(1);
   expect(api.state.rest).toMatchObject({ exerciseId: 'Barbell_Squat', set: 1, of: 3, seconds: 120 });
+  await act(() => api.logNext('Barbell_Squat', squatTarget, false));
+  expect(await tonightSets('Barbell_Squat')).toHaveLength(2);
   expect(api.state.firstSetAt).not.toBeNull();
   expect((await loadTonight(db, '2026-11-25')).rest).toMatchObject({ exerciseId: 'Barbell_Squat' });
 });
 
 test('the last dot still rests; complete fills the remaining sets without a rest', async () => {
   await mount();
-  for (const i of [0, 1, 2]) await act(() => api.logDot('Barbell_Squat', i, squatTarget, false));
+  for (const i of [0, 1, 2]) await act(() => api.logNext('Barbell_Squat', squatTarget, false));
   expect(api.doneSets('Barbell_Squat')).toHaveLength(3);
   expect(api.state.rest).toMatchObject({ set: 3, of: 3 });
   await act(async () => api.restSkip());
   const lunges = { ...squatTarget, restSeconds: 90 };
-  await act(() => api.logDot('Dumbbell_Lunges', 0, lunges, false));
+  await act(() => api.logNext('Dumbbell_Lunges', lunges, false));
   await act(async () => api.restSkip());
   await act(() => api.complete('Dumbbell_Lunges', lunges, false));
   expect(await tonightSets('Dumbbell_Lunges')).toHaveLength(3);
@@ -69,14 +70,14 @@ test('the last dot still rests; complete fills the remaining sets without a rest
 
 test('the rest ends on its own at endsAt', async () => {
   await mount();
-  await act(() => api.logDot('Barbell_Squat', 0, squatTarget, false));
+  await act(() => api.logNext('Barbell_Squat', squatTarget, false));
   await act(async () => { jest.advanceTimersByTime(120_000); });
   expect(api.state.rest).toBeNull();
 });
 
 test('the rest shows a notification and +15 s moves it', async () => {
   await mount();
-  await act(() => api.logDot('Barbell_Squat', 0, squatTarget, false));
+  await act(() => api.logNext('Barbell_Squat', squatTarget, false));
   await waitFor(() => expect(mocked.scheduleNotificationAsync).toHaveBeenCalled());
   await act(async () => api.restPlus(15));
   expect(api.state.rest?.seconds).toBe(135);
@@ -84,7 +85,7 @@ test('the rest shows a notification and +15 s moves it', async () => {
 
 test('notification Complete set after a reload logs the next set once, and nothing once the exercise is complete', async () => {
   await mount();
-  await act(() => api.logDot('Barbell_Squat', 0, squatTarget, false));
+  await act(() => api.logNext('Barbell_Squat', squatTarget, false));
   const state = api.state;
   // Android killed the app; it reopens from the notification's Complete set action.
   const response = { actionIdentifier: 'complete', notification: { date: 1, request: { identifier: 'rest-live' } } };
@@ -94,7 +95,7 @@ test('notification Complete set after a reload logs the next set once, and nothi
   await waitFor(async () => expect(await tonightSets('Barbell_Squat')).toHaveLength(2));
   expect(api.state.rest).toMatchObject({ set: 2 });
   // Set 3 by hand, then a late Complete set does nothing.
-  await act(() => api.logDot('Barbell_Squat', 2, api.targetOf('Barbell_Squat'), false));
+  await act(() => api.logNext('Barbell_Squat', api.targetOf('Barbell_Squat'), false));
   const listener = mocked.addNotificationResponseReceivedListener.mock.calls.at(-1)![0];
   await act(async () => listener({ ...response, notification: { date: 2, request: { identifier: 'rest-live' } } } as unknown as Notifications.NotificationResponse));
   await act(async () => { await Promise.resolve(); });
@@ -103,17 +104,48 @@ test('notification Complete set after a reload logs the next set once, and nothi
 
 test('undo removes tonight sets and ends that exercise rest', async () => {
   await mount();
-  await act(() => api.logDot('Barbell_Squat', 0, squatTarget, false));
+  await act(() => api.logNext('Barbell_Squat', squatTarget, false));
   await act(() => api.undo('Barbell_Squat'));
   expect(await tonightSets('Barbell_Squat')).toEqual([]);
   expect(api.doneSets('Barbell_Squat')).toEqual([]);
   expect(api.state.rest).toBeNull();
 });
 
-test('edit replaces tonight sets', async () => {
+test('three fast taps log three sets in order', async () => {
   await mount();
-  await act(() => api.edit('Barbell_Squat', [{ weight: 65, reps: 5, seconds: null }], squatTarget, false));
-  expect(api.doneSets('Barbell_Squat')).toEqual([{ weight: 65, reps: 5, seconds: null }]);
+  await act(async () => {
+    void api.logNext('Barbell_Squat', squatTarget, false);
+    void api.logNext('Barbell_Squat', squatTarget, false);
+    void api.logNext('Barbell_Squat', squatTarget, false);
+    void api.logNext('Barbell_Squat', squatTarget, false); // one past the plan: ignored
+  });
+  expect(api.doneSets('Barbell_Squat')).toHaveLength(3);
+  await waitFor(async () => expect(await tonightSets('Barbell_Squat')).toHaveLength(3));
+});
+
+test('editSet corrects one logged set and keeps the others', async () => {
+  await mount();
+  for (const _ of [0, 1, 2]) await act(() => api.logNext('Barbell_Squat', squatTarget, false));
+  await act(() => api.editSet('Barbell_Squat', 2, { weight: 60, reps: 3, seconds: null }, squatTarget, false));
+  expect((await tonightSets('Barbell_Squat')).map(x => x.reps)).toEqual([5, 5, 3]);
+});
+
+test('setPlan changes tonight weight and keeps a new set count and rest for next time', async () => {
+  await mount();
+  await act(() => api.setPlan('Barbell_Squat', { weight: 70, reps: 6, minutes: null }, { sets: 4, restSeconds: 150 }));
+  expect(api.targetOf('Barbell_Squat')).toMatchObject({ weight: 70, reps: 6, sets: 4, restSeconds: 150, needsWeight: false });
+  await mount();
+  expect(api.targetOf('Barbell_Squat')).toMatchObject({ weight: 70, sets: 4, restSeconds: 150 });
+});
+
+test('adding 30 s to one rest keeps the longer rest for the exercise', async () => {
+  await mount();
+  await act(() => api.setPlan('Barbell_Squat', { weight: 60, reps: null, minutes: null }, {}));
+  await act(() => api.logNext('Barbell_Squat', api.targetOf('Barbell_Squat'), false));
+  await act(async () => api.restPlus(15));
+  expect(api.targetOf('Barbell_Squat').restSeconds).toBe(120);
+  await act(async () => api.restPlus(15));
+  expect(api.targetOf('Barbell_Squat').restSeconds).toBe(150);
 });
 
 test('targets ignore tonight sets, so the target does not move mid-session', async () => {
@@ -126,20 +158,21 @@ test('targets ignore tonight sets, so the target does not move mid-session', asy
   expect(api.lineupOf('quads')?.[0]).toEqual({ exerciseId: 'Barbell_Squat', role: 'main' });
   const before = api.targetOf('Barbell_Squat');
   expect(before).toMatchObject({ reps: 7, weight: 60 });
-  await act(() => api.edit('Barbell_Squat', [{ weight: 60, reps: 7, seconds: null }], before, false));
+  await act(() => api.logNext('Barbell_Squat', before, false));
+  await act(() => api.editSet('Barbell_Squat', 0, { weight: 60, reps: 8, seconds: null }, before, false));
   expect(api.targetOf('Barbell_Squat')).toEqual(before);
 });
 
 test('a first-time lift takes tonight weight once the first set sets one', async () => {
   await mount();
   expect(api.targetOf('Barbell_Squat')).toMatchObject({ weight: null, needsWeight: true });
-  await act(() => api.edit('Barbell_Squat', [{ weight: 40, reps: 5, seconds: null }], squatTarget, false));
+  await act(() => api.logNext('Barbell_Squat', { ...squatTarget, weight: 40 }, false));
   expect(api.targetOf('Barbell_Squat')).toMatchObject({ weight: 40, reps: 5, needsWeight: false }); // in no list: its natural role, main
 });
 
 test('a day rollover reloads an empty tonight state', async () => {
   await mount();
-  await act(() => api.logDot('Barbell_Squat', 0, squatTarget, false));
+  await act(() => api.logNext('Barbell_Squat', squatTarget, false));
   await act(async () => {
     jest.setSystemTime(new Date(2026, 10, 26, 4, 1));
     jest.advanceTimersByTime(60_000);
@@ -156,7 +189,7 @@ test('openGroup seeds the list once; a later open after logging keeps it', async
   await waitFor(() => expect(api.lineupOf('quads')).not.toBeNull());
   const first = api.lineupOf('quads');
   expect(first!.length).toBeGreaterThan(0);
-  await act(() => api.logDot('Barbell_Squat', 0, squatTarget, false));
+  await act(() => api.logNext('Barbell_Squat', squatTarget, false));
   await act(async () => { api.openGroup('quads'); });
   await act(() => api.addToLineup('glutes', 'Barbell_Squat')); // a later write, to wait for the queue
   expect(api.lineupOf('quads')).toEqual(first);
@@ -261,7 +294,7 @@ test('candidatesFor lists the group candidates', async () => {
 
 test('Complete set after "Rest over" (the rest already ended) still logs the next set', async () => {
   await mount();
-  await act(() => api.logDot('Barbell_Squat', 0, squatTarget, false));
+  await act(() => api.logNext('Barbell_Squat', squatTarget, false));
   await act(async () => { jest.advanceTimersByTime(121_000); });
   expect(api.state.rest).toBeNull();
   const listener = mocked.addNotificationResponseReceivedListener.mock.calls.at(-1)![0];
@@ -272,7 +305,7 @@ test('Complete set after "Rest over" (the rest already ended) still logs the nex
 
 test('after a kill with a past endsAt, the rest end firing first does not drop the Complete set', async () => {
   await mount();
-  await act(() => api.logDot('Barbell_Squat', 0, squatTarget, false));
+  await act(() => api.logNext('Barbell_Squat', squatTarget, false));
   const state = api.state;
   await saveTonight(db, { ...state, rest: { ...state.rest!, endsAt: Date.now() - 1000 } });
   await mount();
@@ -284,13 +317,13 @@ test('after a kill with a past endsAt, the rest end firing first does not drop t
   expect(await tonightSets('Barbell_Squat')).toHaveLength(2);
 });
 
-test('Completed ends that exercise rest; so does an Edit to 0 sets', async () => {
+test('Completed ends that exercise rest; so does Undo', async () => {
   await mount();
-  await act(() => api.logDot('Barbell_Squat', 0, squatTarget, false));
+  await act(() => api.logNext('Barbell_Squat', squatTarget, false));
   await act(() => api.complete('Barbell_Squat', squatTarget, false));
   expect(api.state.rest).toBeNull();
-  await act(() => api.logDot('Dumbbell_Lunges', 0, squatTarget, false));
-  await act(() => api.edit('Dumbbell_Lunges', [], squatTarget, false));
+  await act(() => api.logNext('Dumbbell_Lunges', squatTarget, false));
+  await act(() => api.undo('Dumbbell_Lunges'));
   expect(api.state.rest).toBeNull();
 });
 
@@ -300,7 +333,7 @@ test('an old focus row for today does not shift the dot count', async () => {
   ] });
   await mount();
   expect(api.doneSets('Barbell_Squat')).toEqual([]);
-  await act(() => api.logDot('Barbell_Squat', 0, squatTarget, false));
+  await act(() => api.logNext('Barbell_Squat', squatTarget, false));
   expect(api.doneSets('Barbell_Squat')).toHaveLength(1);
 });
 

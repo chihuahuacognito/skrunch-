@@ -86,3 +86,11 @@ test('isHit needs planned sets and every set at target', () => {
   expect(isHit(ex(three(60, 6), null, 6))).toBe(false);
   expect(isHit(ex(three(60, 6), 3, null))).toBe(false);
 });
+
+describe('kept sets and rest', () => {
+  test('a kept set count and rest replace the defaults', () => {
+    const t = targetFor(squat, 'main', emptyHistory(), TODAY, { sets: 5, restSeconds: 150 });
+    expect(t.sets).toBe(5);
+    expect(t.restSeconds).toBe(150);
+  });
+});

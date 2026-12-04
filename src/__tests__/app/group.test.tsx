@@ -6,6 +6,7 @@ import { migrate } from '../../store/schema';
 import type { SqlDb } from '../../store/sql';
 import { nodeDb } from '../../store/test-utils/nodeDb';
 import { renderApp } from '../../test-utils/renderApp';
+import { loadPrefs } from '../../store/prefs';
 import { LIBRARY } from '../../ui/library';
 import Home from '../../app/index';
 import Group from '../../app/group/[id]';
@@ -66,9 +67,8 @@ test('renders the header and 3 cards; the main lift shows its exact target and l
   expect(screen.queryByText('Completed')).toBeNull();
 });
 
-test('a set button logs one set and shows the rest at 2:00; a double tap logs once', async () => {
+test('a set button logs one set and shows the rest at 2:00', async () => {
   await open();
-  await press('set-Barbell_Squat-0');
   await press('set-Barbell_Squat-0');
   await flush();
   expect(await tonight('Barbell_Squat')).toEqual(sets(1, 60, 6));
@@ -81,11 +81,23 @@ test('a set button logs one set and shows the rest at 2:00; a double tap logs on
   await waitFor(() => expect(screen.queryByTestId('rest-panel')).toBeNull());
 });
 
-test('a tap on a later set than the next one is ignored', async () => {
+test('any set button logs the next set, so fast taps on one spot fill them in order', async () => {
   await open();
   await press('set-Barbell_Squat-2');
+  await press('set-Barbell_Squat-0');
   await flush();
-  expect(await tonight('Barbell_Squat')).toEqual([]);
+  expect(await tonight('Barbell_Squat')).toEqual(sets(2, 60, 6));
+  expect(within(screen.getByTestId('set-Barbell_Squat-1')).getByText('6')).toBeTruthy();
+});
+
+test('holding a done set corrects its reps', async () => {
+  await open();
+  await press('set-Barbell_Squat-0');
+  await fireEvent(screen.getByTestId('set-Barbell_Squat-0'), 'longPress');
+  await fireEvent.changeText(await screen.findByLabelText('Reps'), '4');
+  await fireEvent.press(screen.getByText('Save'));
+  await flush();
+  expect(await tonight('Barbell_Squat')).toEqual(sets(1, 60, 4));
 });
 
 test('the third set completes the exercise and still rests', async () => {
@@ -94,6 +106,9 @@ test('the third set completes the exercise and still rests', async () => {
     await press(`set-Barbell_Squat-${i}`);
     await flush();
   }
+  // The card stays open a moment, so fast taps never land on the card below, then folds.
+  expect(screen.getByTestId('set-Barbell_Squat-2')).toBeTruthy();
+  await act(async () => { jest.advanceTimersByTime(1300); });
   await waitFor(() => expect(screen.getByTestId('undo-Barbell_Squat')).toBeTruthy());
   expect(within(screen.getByTestId('lineup-card-Barbell_Squat')).getByText('3 × 6 @ 60 kg')).toBeTruthy();
   expect(await screen.findByTestId('rest-panel')).toBeTruthy();
@@ -105,6 +120,7 @@ test('Mark all sets done fills the remaining sets without a rest; Undo empties t
   await press('menu-all-Barbell_Squat');
   await flush();
   expect(await tonight('Barbell_Squat')).toHaveLength(3);
+  await act(async () => { jest.advanceTimersByTime(1300); });
   expect(await screen.findByTestId('undo-Barbell_Squat')).toBeTruthy();
   expect(screen.queryByTestId('rest-panel')).toBeNull();
   await press('undo-Barbell_Squat');
@@ -129,18 +145,18 @@ test('a first-time loaded lift asks for the weight on its first set, then logs a
   expect(await tonight(id)).toHaveLength(2);
 });
 
-test('Edit to 2 sets of 7 replaces tonight sets and keeps the set buttons at 2', async () => {
+test('the plan sheet sets tonight reps and a kept set count; the next taps use them', async () => {
   await open();
   await press('target-Barbell_Squat');
   await fireEvent.changeText(await screen.findByLabelText('Reps'), '7');
   await fireEvent.press(screen.getByLabelText('More sets'));
-  await fireEvent.press(screen.getByLabelText('More sets'));
   await fireEvent.press(screen.getByText('Save'));
   await flush();
-  expect(await tonight('Barbell_Squat')).toEqual(sets(2, 60, 7));
-  await waitFor(() => expect(screen.getByTestId('set-check-Barbell_Squat-1')).toBeTruthy());
-  expect(screen.queryByTestId('set-check-Barbell_Squat-2')).toBeNull();
-  expect(screen.queryByTestId('undo-Barbell_Squat')).toBeNull();
+  expect(screen.getByTestId('set-Barbell_Squat-3')).toBeTruthy();
+  await press('set-Barbell_Squat-0');
+  await flush();
+  expect(await tonight('Barbell_Squat')).toEqual(sets(1, 60, 7));
+  expect((await loadPrefs(db)).Barbell_Squat).toEqual({ sets: 4, restSeconds: null });
 });
 
 test('the warm-up row shows before the first set of the evening, opens, and goes after the set', async () => {

@@ -3,6 +3,7 @@ import {
   GROUPS, groupCandidates, naturalRole, pickGroup, roleWhenAdded, targetFor,
   type CardPick, type Feedback, type GroupId, type GroupInput, type History, type LoggedSet, type Role, type Target,
 } from '../../builder';
+import { loadPrefs, savePref, type ExercisePref, type Prefs } from '../../store/prefs';
 import { isInterval } from '../../builder/parts';
 import { impact, tick } from '../../haptics';
 import { clearRest, onRestAction, showRest } from '../../notify/rest';
@@ -14,9 +15,10 @@ import {
 } from '../../store/lineups';
 import { appendSet, removeExercise, replaceSets, type LogMeta } from '../../store/log';
 import { loadTonight, saveTonight } from '../../store/tonight';
-import { emptyTonight, reduceTonight, restNotice, type TonightAction, type TonightState } from '../../tonight';
+import { emptyTonight, reduceTonight, restNotice, type Plan, type TonightAction, type TonightState } from '../../tonight';
 import { LIBRARY } from '../../ui/library';
 import { useToday } from '../../ui/useToday';
+import { withTonightSets } from './optimistic';
 import { TonightContext, type TonightApi } from './useTonight';
 
 const BY_ID = new Map(LIBRARY.map(e => [e.id, e]));
@@ -30,6 +32,16 @@ const timeOfDay = (ms: number) => {
 const meta = (t: Target, intervals: boolean): LogMeta =>
   ({ plannedSets: t.sets, targetMin: t.reps, targetMax: t.range?.[1] ?? null, intervals });
 const setOf = (t: Target): LoggedSet => ({ weight: t.weight, reps: t.reps, seconds: t.minutes === null ? null : t.minutes * 60 });
+const NO_SETS: LoggedSet[] = [];
+const NO_PREF: ExercisePref = { sets: null, restSeconds: null };
+// Tunable: added rest (+15 s taps in one rest) that becomes the exercise's kept rest.
+const KEEP_REST_AFTER = 30;
+
+/** Tonight's sets of one exercise: the day's 'free' row only, as appendSet counts. The stored array, not a copy. */
+function tonightSets(h: History, today: string, id: string): LoggedSet[] {
+  const day = h.sessions.find(s => s.date === today && s.focus === 'free');
+  return day?.exercises.find(x => x.exerciseId === id)?.sets ?? NO_SETS;
+}
 
 /**
  * Owns tonight: history, the tonight UI state, writes in the order they were asked for, the rest timer and its
@@ -39,6 +51,14 @@ export function TonightProvider({ children }: { children: ReactNode }) {
   const db = useDb();
   const today = useToday();
   const [history, setHistory] = useState<History>({ sessions: [], feedback: {} });
+  // Read by taps that come faster than renders, so every tap sees the sets the ones before it logged.
+  const historyRef = useRef(history);
+  const commitHistory = useCallback((next: History) => {
+    historyRef.current = next;
+    setHistory(next);
+  }, []);
+  const [prefs, setPrefs] = useState<Prefs>({});
+  const prefsRef = useRef(prefs);
   const [state, setState] = useState<TonightState>(() => emptyTonight(today));
   const [lineups, setLineups] = useState<Lineups>({});
   const [ready, setReady] = useState(false);
@@ -64,9 +84,11 @@ export function TonightProvider({ children }: { children: ReactNode }) {
     let live = true;
     setReady(false);
     void run(async () => {
-      const [h, s, l] = await Promise.all([loadHistory(db), loadTonight(db, today), loadLineups(db)]);
+      const [h, s, l, p] = await Promise.all([loadHistory(db), loadTonight(db, today), loadLineups(db), loadPrefs(db)]);
       if (!live) return;
-      setHistory(h);
+      commitHistory(h);
+      prefsRef.current = p;
+      setPrefs(p);
       setState(s);
       commitLineups(l);
       setReady(true);
@@ -74,7 +96,7 @@ export function TonightProvider({ children }: { children: ReactNode }) {
     return () => {
       live = false;
     };
-  }, [db, today, run, commitLineups]);
+  }, [db, today, run, commitLineups, commitHistory]);
 
   // Persist every change of tonight's state, in order with the writes.
   useEffect(() => {
@@ -98,23 +120,51 @@ export function TonightProvider({ children }: { children: ReactNode }) {
     }
     return naturalRole(e);
   }, [lineups]);
-  const doneSets = useCallback((id: string): LoggedSet[] =>
-    // Only the day's 'free' row, as appendSet counts: an old focus row for today must not shift the dot index.
-    history.sessions.filter(s => s.date === today && s.focus === 'free').flatMap(s => s.exercises).filter(x => x.exerciseId === id).flatMap(x => x.sets),
-  [history, today]);
+  const doneSets = useCallback((id: string): LoggedSet[] => tonightSets(history, today, id), [history, today]);
 
-  // From history before tonight, so the target never moves mid-session. A first-time lift takes the weight chosen
-  // for tonight's first set, so the next dots and the notification do not ask again.
+  // From history before tonight, so the target never moves mid-session, with the kept sets and rest and tonight's
+  // plan on top. A first-time lift takes the weight chosen for tonight's first set, so later taps do not ask again.
+  // Cached per exercise until something it reads changes, so unchanged cards keep the same target object.
+  const plans = state.plans;
+  const targets = useMemo(() => new Map<string, Target>(), [prior, today, roleOf, doneSets, prefs, plans]);
   const targetOf = useCallback((id: string): Target => {
-    const t = targetFor(BY_ID.get(id)!, roleOf(id), prior, today);
-    if (!t.needsWeight) return t;
-    const chosen = doneSets(id).find(s => s.weight !== null)?.weight ?? null;
-    return chosen === null ? t : { ...t, weight: chosen, needsWeight: false };
-  }, [prior, today, roleOf, doneSets]);
+    const cached = targets.get(id);
+    if (cached) return cached;
+    let t = targetFor(BY_ID.get(id)!, roleOf(id), prior, today, prefs[id] ?? NO_PREF);
+    const plan = plans[id];
+    if (plan) {
+      t = {
+        ...t, weight: plan.weight ?? t.weight, reps: plan.reps ?? t.reps, minutes: plan.minutes ?? t.minutes,
+        needsWeight: t.needsWeight && plan.weight === null,
+      };
+    }
+    if (t.needsWeight) {
+      const chosen = doneSets(id).find(x => x.weight !== null)?.weight ?? null;
+      if (chosen !== null) t = { ...t, weight: chosen, needsWeight: false };
+    }
+    targets.set(id, t);
+    return t;
+  }, [targets, prior, today, roleOf, prefs, plans, doneSets]);
   const doneRef = useRef(doneSets);
   doneRef.current = doneSets;
+  const targetRef = useRef(targetOf);
+  targetRef.current = targetOf;
 
-  const reload = useCallback(async () => setHistory(await loadHistory(db)), [db]);
+  const reload = useCallback(async () => commitHistory(await loadHistory(db)), [db, commitHistory]);
+  // A background write: the screen already shows its result. If it fails (or the store refuses it), the screen
+  // falls back to what the database holds.
+  const write = useCallback((task: () => Promise<unknown>) => run(async () => {
+    try {
+      if ((await task()) === false) await reload();
+    } catch (e) {
+      console.warn('a tonight write failed', e);
+      await reload();
+    }
+  }), [run, reload]);
+  /** Tonight's sets of the exercise become `sets`, on screen now and in the database next. */
+  const putSets = useCallback((id: string, sets: LoggedSet[], target: Target, intervals: boolean) => {
+    commitHistory(withTonightSets(historyRef.current, today, id, sets, meta(target, intervals)));
+  }, [today, commitHistory]);
 
   const setFeedback = useCallback((id: string, value: Feedback | null) => run(async () => {
     await saveFeedback(db, id, value);
@@ -125,40 +175,59 @@ export function TonightProvider({ children }: { children: ReactNode }) {
     await reload();
   }), [db, run, reload, commitLineups]);
 
-  const logDot = useCallback((id: string, index: number, target: Target, intervals: boolean) => run(async () => {
-    const written = await appendSet(db, today, id, setOf(target), meta(target, intervals), index);
-    if (!written) return;
+  const logNext = useCallback((id: string, target: Target, intervals: boolean) => {
+    const done = tonightSets(historyRef.current, today, id);
+    const index = done.length;
+    if (index >= target.sets) return Promise.resolve();
+    const set = setOf(target);
+    putSets(id, [...done, set], target, intervals);
     tick();
     const now = Date.now();
     dispatch({ type: 'logged', now });
     if (target.restSeconds > 0) {
       dispatch({ type: 'restStart', rest: { seconds: target.restSeconds, exerciseId: id, set: index + 1, of: target.sets }, now });
     }
-    await reload();
-  }), [db, today, run, dispatch, reload]);
+    return write(() => appendSet(db, today, id, set, meta(target, intervals), index));
+  }, [db, today, dispatch, putSets, write]);
 
-  const complete = useCallback((id: string, target: Target, intervals: boolean) => run(async () => {
-    const done = (await loadHistory(db)).sessions.filter(s => s.date === today).flatMap(s => s.exercises)
-      .filter(x => x.exerciseId === id).flatMap(x => x.sets).length;
-    for (let i = done; i < target.sets; i++) await appendSet(db, today, id, setOf(target), meta(target, intervals), i);
+  const complete = useCallback((id: string, target: Target, intervals: boolean) => {
+    const done = tonightSets(historyRef.current, today, id);
+    if (done.length >= target.sets) return Promise.resolve();
+    const sets = [...done, ...Array.from({ length: target.sets - done.length }, () => setOf(target))];
+    putSets(id, sets, target, intervals);
     tick();
     dispatch({ type: 'logged', now: Date.now() });
     dispatch({ type: 'forgetRest', exerciseId: id });
-    await reload();
-  }), [db, today, run, dispatch, reload]);
+    return write(() => replaceSets(db, today, id, sets, meta(target, intervals)));
+  }, [db, today, dispatch, putSets, write]);
 
-  const edit = useCallback((id: string, sets: LoggedSet[], target: Target, intervals: boolean) => run(async () => {
-    await replaceSets(db, today, id, sets, meta(target, intervals));
+  const editSet = useCallback((id: string, index: number, set: LoggedSet, target: Target, intervals: boolean) => {
+    const done = tonightSets(historyRef.current, today, id);
+    if (index >= done.length) return Promise.resolve();
+    const sets = done.map((x, i) => (i === index ? set : x));
+    putSets(id, sets, target, intervals);
     dispatch({ type: 'logged', now: Date.now() });
-    if (sets.length === 0 || sets.length >= target.sets) dispatch({ type: 'forgetRest', exerciseId: id });
-    await reload();
-  }), [db, today, run, dispatch, reload]);
+    return write(() => replaceSets(db, today, id, sets, meta(target, intervals)));
+  }, [db, today, dispatch, putSets, write]);
 
-  const undo = useCallback((id: string) => run(async () => {
-    await removeExercise(db, today, id);
+  const undo = useCallback((id: string) => {
+    const target = targetRef.current(id);
+    putSets(id, [], target, false);
     dispatch({ type: 'forgetRest', exerciseId: id });
-    await reload();
-  }), [db, today, run, dispatch, reload]);
+    return write(() => removeExercise(db, today, id));
+  }, [db, today, dispatch, putSets, write]);
+
+  const keepPref = useCallback((id: string, patch: Partial<ExercisePref>) => {
+    const next = { ...(prefsRef.current[id] ?? NO_PREF), ...patch };
+    prefsRef.current = { ...prefsRef.current, [id]: next };
+    setPrefs(prefsRef.current);
+    return write(() => savePref(db, id, next));
+  }, [db, write]);
+
+  const setPlan = useCallback((id: string, plan: Plan, pref: Partial<ExercisePref>) => {
+    dispatch({ type: 'plan', exerciseId: id, plan });
+    return keepPref(id, pref);
+  }, [dispatch, keepPref]);
 
   // Call inside `run` only. Seeds a never-seeded group from today's pick; an emptied group stays empty.
   const ensureSeeded = useCallback(async (group: GroupId) => {
@@ -196,7 +265,14 @@ export function TonightProvider({ children }: { children: ReactNode }) {
 
   const candidatesFor = useCallback((group: GroupId) => groupCandidates(input, group), [input]);
 
-  const restPlus = useCallback((seconds: number) => dispatch({ type: 'restPlus', seconds }), [dispatch]);
+  // Extending one rest by KEEP_REST_AFTER or more makes that the exercise's rest from then on.
+  const restPlus = useCallback((seconds: number) => {
+    const rest = stateRef.current.rest;
+    dispatch({ type: 'restPlus', seconds });
+    if (!rest) return;
+    const total = rest.seconds + seconds;
+    if (total - targetRef.current(rest.exerciseId).restSeconds >= KEEP_REST_AFTER) void keepPref(rest.exerciseId, { restSeconds: total });
+  }, [dispatch, keepPref]);
   const restSkip = useCallback(() => dispatch({ type: 'restEnd' }), [dispatch]);
   const reopenClaimed = useRef(false);
   const claimReopen = useCallback(() => {
@@ -217,8 +293,6 @@ export function TonightProvider({ children }: { children: ReactNode }) {
   }, [endsAt, dispatch]);
 
   // The notification follows the rest.
-  const targetRef = useRef(targetOf);
-  targetRef.current = targetOf;
   useEffect(() => {
     if (!ready) return;
     const s = stateRef.current;
@@ -228,8 +302,8 @@ export function TonightProvider({ children }: { children: ReactNode }) {
   }, [ready, endsAt]);
 
   // Notification actions, including the one that opened a killed app.
-  const logRef = useRef(logDot);
-  logRef.current = logDot;
+  const logRef = useRef(logNext);
+  logRef.current = logNext;
   useEffect(() => {
     if (!ready) return;
     return onRestAction(action => {
@@ -239,16 +313,19 @@ export function TonightProvider({ children }: { children: ReactNode }) {
       const rest = stateRef.current.rest ?? stateRef.current.lastRest;
       if (!rest) return;
       const target = targetRef.current(rest.exerciseId);
-      const done = doneRef.current(rest.exerciseId).length;
-      if (done >= target.sets || target.needsWeight) return;
+      if (target.needsWeight) return;
       const e = BY_ID.get(rest.exerciseId);
-      void logRef.current(rest.exerciseId, done, target, !!e && isInterval(e));
+      void logRef.current(rest.exerciseId, target, !!e && isInterval(e));
     });
   }, [ready, dispatch]);
 
-  const api: TonightApi = {
+  // One object per change of what it holds, so screens and memoised cards skip renders nothing caused.
+  const api = useMemo<TonightApi>(() => ({
     ready, today, history, state, input, openGroup, lineupOf, addToLineup, removeFromLineup, restoreToLineup, candidatesFor, roleOf,
-    targetOf, logDot, complete, edit, undo, restPlus, restSkip, doneSets, claimReopen, setFeedback,
-  };
+    targetOf, logNext, complete, editSet, setPlan, undo, restPlus, restSkip, doneSets, claimReopen, setFeedback,
+  }), [
+    ready, today, history, state, input, openGroup, lineupOf, addToLineup, removeFromLineup, restoreToLineup, candidatesFor, roleOf,
+    targetOf, logNext, complete, editSet, setPlan, undo, restPlus, restSkip, doneSets, claimReopen, setFeedback,
+  ]);
   return <TonightContext.Provider value={api}>{children}</TonightContext.Provider>;
 }

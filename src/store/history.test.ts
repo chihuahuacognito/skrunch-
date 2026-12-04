@@ -78,6 +78,6 @@ test('planned sets round-trip and old rows read as null', async () => {
   expect('checkIns' in h).toBe(false);
 });
 
-test('migrations leave user_version at 5 (v3 planned sets, v4 set times, v5 group lineups)', async () => {
-  expect((await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version'))?.user_version).toBe(5);
+test('migrations leave user_version at 6 (v3 planned sets, v4 set times, v5 group lineups, v6 exercise prefs)', async () => {
+  expect((await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version'))?.user_version).toBe(6);
 });

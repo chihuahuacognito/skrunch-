@@ -7,7 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { setupRestNotifications } from '../notify/rest';
 import { TonightProvider } from '../features/tonight/TonightProvider';
 import { DbProvider } from '../store/DbContext';
-import { migrate } from '../store/schema';
+import { initDb } from '../store/schema';
 import { FONT_FAMILIES } from '../theme/font';
 import { tokens } from '../theme/tokens';
 
@@ -25,7 +25,7 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <SQLiteProvider databaseName="workout.db" onInit={migrate}>
+        <SQLiteProvider databaseName="workout.db" onInit={initDb}>
           <ExpoDb>
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: tokens.color.bg } }} />
           </ExpoDb>

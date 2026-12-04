@@ -2,12 +2,11 @@ import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { cardioPicks, cardioWeek, isInterval, lastLogBefore, type LoggedSet } from '../builder';
+import { cardioPicks, cardioWeek, lastLogBefore } from '../builder';
 import { daysBetween } from '../builder/dates';
-import { CardioTimer } from '../features/exercise/CardioTimer';
 import { DetailSheet } from '../features/exercise/DetailSheet';
-import { EditSheet, type EditValues } from '../features/exercise/EditSheet';
 import { lastText } from '../features/exercise/text';
+import { useExerciseEditor } from '../features/exercise/useExerciseEditor';
 import { LineupCard } from '../features/group/LineupCard';
 import { RestRow } from '../features/group/RestRow';
 import { useTonight } from '../features/tonight/useTonight';
@@ -15,6 +14,7 @@ import { font } from '../theme/font';
 import { tokens } from '../theme/tokens';
 import { LIBRARY } from '../ui/library';
 import { ScreenHeader, StatChip } from '../ui/ScreenHeader';
+import { useEvent } from '../ui/useEvent';
 
 const BY_ID = new Map(LIBRARY.map(e => [e.id, e]));
 
@@ -25,11 +25,16 @@ export default function CardioScreen() {
   const { ready, input, history, today, state } = api;
   const week = useMemo(() => cardioWeek(input), [input]);
   const picks = useMemo(() => cardioPicks(input), [input]);
-  const [editing, setEditing] = useState<string | null>(null);
+  const editor = useExerciseEditor();
+  const onSet = useEvent(editor.logNext);
+  const onHold = useEvent(editor.openSet);
+  const onEdit = useEvent(editor.openPlan);
+  const onMarkAll = useEvent(editor.markAll);
+  const onUndo = useEvent((id: string) => void api.undo(id));
+  const onWatch = useEvent((id: string) => setDetail(id));
   const [detail, setDetail] = useState<string | null>(null);
   if (!ready) return <View testID="screen-cardio" style={styles.root} />;
 
-  const intervalsOf = (id: string) => isInterval(BY_ID.get(id)!);
   const last = (id: string) => {
     const l = lastLogBefore(id, history, today);
     return lastText(l ? { days: daysBetween(l.date, today), sets: l.log.sets } : null);
@@ -37,8 +42,6 @@ export default function CardioScreen() {
   const card = (id: string) => {
     const e = BY_ID.get(id)!;
     const target = api.targetOf(id);
-    const timed = target.minutes !== null;
-    const complete = () => void api.complete(id, target, intervalsOf(id));
     return (
       <LineupCard
         key={id}
@@ -47,29 +50,16 @@ export default function CardioScreen() {
         target={target}
         done={api.doneSets(id)}
         last={last(id)}
-        onSet={i => i === api.doneSets(id).length && void api.logDot(id, i, target, intervalsOf(id))}
-        onEdit={() => setEditing(id)}
-        onMarkAll={complete}
-        onUndo={() => void api.undo(id)}
-        onWatch={() => setDetail(id)}
-        timer={timed ? <CardioTimer exerciseId={id} onDone={complete} /> : undefined}
+        timed={target.minutes !== null}
+        cue={!state.rest && state.lastRest?.exerciseId === id}
+        onSet={onSet}
+        onHold={onHold}
+        onEdit={onEdit}
+        onMarkAll={onMarkAll}
+        onUndo={onUndo}
+        onWatch={onWatch}
       />
     );
-  };
-
-  const editTarget = editing ? api.targetOf(editing) : null;
-  const editDone: LoggedSet[] = editing ? api.doneSets(editing) : [];
-  const initial: EditValues = editTarget ? {
-    weight: null,
-    reps: editTarget.reps === null ? null : editDone[0]?.reps ?? editTarget.reps,
-    minutes: editTarget.minutes === null ? null : editDone[0]?.seconds ? Math.round(editDone[0].seconds / 60) : editTarget.minutes,
-    sets: editDone.length || editTarget.sets,
-  } : { weight: null, reps: null, minutes: null, sets: 0 };
-  const save = (v: EditValues) => {
-    if (!editing || !editTarget) return;
-    const set: LoggedSet = { weight: null, reps: v.reps, seconds: v.minutes === null ? null : v.minutes * 60 };
-    void api.edit(editing, Array.from({ length: v.sets }, () => set), editTarget, intervalsOf(editing));
-    setEditing(null);
   };
 
   return (
@@ -90,17 +80,7 @@ export default function CardioScreen() {
           <RestRow rest={state.rest} name={BY_ID.get(state.rest.exerciseId)?.name ?? ''} onPlus={() => api.restPlus(15)} onSkip={api.restSkip} />
         </View>
       ) : null}
-      <EditSheet
-        visible={editing !== null}
-        mode="full"
-        title={editing ? `Edit ${BY_ID.get(editing)?.name}` : ''}
-        initial={initial}
-        showWeight={false}
-        weightStep={2.5}
-        maxSets={editTarget?.sets ?? 1}
-        onSave={save}
-        onClose={() => setEditing(null)}
-      />
+      {editor.sheet}
       <DetailSheet
         exercise={detail ? BY_ID.get(detail) ?? null : null}
         history={history}
