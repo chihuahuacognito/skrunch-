@@ -66,8 +66,8 @@ export default function Home() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: tokens.color.bg },
-  // flexGrow lets the bottom block sit at the bottom on a tall phone and scroll on a short one (plan, call 6).
+  // The figure card takes the height left over, so Home fits one screen; it only scrolls once the figure hits its minimum.
   scroll: { flexGrow: 1, padding: 10, gap: 8 },
-  bottom: { marginTop: 'auto', gap: 8 },
+  bottom: { gap: 8 },
   version: { alignSelf: 'center', color: tokens.color.ol, fontSize: 11, ...font(400) },
 });

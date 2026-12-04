@@ -70,7 +70,7 @@ function Tile({ group, s, corners, selected, onOpen }: {
 const styles = StyleSheet.create({
   grid: { gap: tokens.space.sm },
   row: { flexDirection: 'row', gap: tokens.space.sm },
-  tile: { flex: 1, minHeight: 84, paddingVertical: 9, paddingHorizontal: 12, gap: 4 },
+  tile: { flex: 1, minHeight: 78, paddingVertical: 8, paddingHorizontal: 12, gap: 4 },
   selected: { outlineWidth: 3, outlineOffset: 2, outlineColor: tokens.color.pri, outlineStyle: 'solid' },
   pressed: { opacity: 0.85 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4 },

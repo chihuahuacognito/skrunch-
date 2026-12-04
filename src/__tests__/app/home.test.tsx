@@ -192,13 +192,18 @@ describe('review fixes', () => {
     }
   });
 
-  test('the figure panels share the card width instead of a fixed 172 dp', async () => {
+  test('the figure panels fit the space Home has left, at the spec shape', async () => {
     await open();
+    const panels = screen.getByTestId('panel-front').parent!;
+    // A short area: the height limits the panels, so they shrink instead of pushing Home into scrolling.
+    await act(async () => fireEvent(panels, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 380, height: 200 } } }));
     for (const side of ['front', 'back']) {
       const style = StyleSheet.flatten(screen.getByTestId(`panel-${side}`).props.style);
-      expect(style.width).toBeUndefined();
-      expect(style.flex).toBe(1);
-      expect(style.aspectRatio).toBeCloseTo(172 / 248);
+      expect(style.height).toBeCloseTo(200);
+      expect(style.width).toBeCloseTo(200 * 172 / 248);
     }
+    // A tall area: the half width limits them.
+    await act(async () => fireEvent(panels, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 380, height: 900 } } }));
+    expect(StyleSheet.flatten(screen.getByTestId('panel-front').props.style).width).toBeCloseTo(187);
   });
 });

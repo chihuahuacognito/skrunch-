@@ -54,7 +54,7 @@ function Bubble({ testID, label, onPress, style, children }: {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: tokens.space.sm },
-  bubble: { flex: 1, borderRadius: 28, paddingVertical: 12, paddingHorizontal: 16, justifyContent: 'center' },
+  bubble: { flex: 1, borderRadius: 24, paddingVertical: 7, paddingHorizontal: 16, justifyContent: 'center' },
   sets: {
     flex: 1.3, backgroundColor: tokens.color.pri,
     borderTopLeftRadius: 28, borderTopRightRadius: 28, borderBottomRightRadius: 28, borderBottomLeftRadius: 10,
@@ -63,9 +63,9 @@ const styles = StyleSheet.create({
   zone2: { backgroundColor: tokens.color.sc },
   pressed: { opacity: 0.85 },
   numbers: { flexDirection: 'row', alignItems: 'baseline' },
-  big: { ...font(800), fontSize: 28, fontVariant: ['tabular-nums'] },
+  big: { ...font(800), fontSize: 24, fontVariant: ['tabular-nums'] },
   // The big number gives way to the ' / 82' beside it rather than wrapping (it shrinks to fit instead).
   shrink: { flexShrink: 1 },
   of: { ...font(700), fontSize: 15, fontVariant: ['tabular-nums'] },
-  caption: { ...font(500), fontSize: 13 },
+  caption: { ...font(500), fontSize: 12 },
 });

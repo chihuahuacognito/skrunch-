@@ -50,7 +50,7 @@ export function TonightPill({ group, extra, sets, firstSetAt, onPress }: {
 
 const styles = StyleSheet.create({
   pill: {
-    height: 60, borderRadius: 32, backgroundColor: tokens.color.on, paddingLeft: 20, paddingRight: 10,
+    height: 52, borderRadius: 28, backgroundColor: tokens.color.on, paddingLeft: 20, paddingRight: 10,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
   },
   pressed: { opacity: 0.9 },

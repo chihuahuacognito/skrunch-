@@ -30,7 +30,7 @@ function Action({ icon, label, a11y, onPress }: { icon: string; label: string; a
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: tokens.space.sm },
   button: {
-    flex: 1, height: 52, borderRadius: 28, backgroundColor: tokens.color.sc,
+    flex: 1, height: 48, borderRadius: 24, backgroundColor: tokens.color.sc,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: tokens.space.sm,
   },
   pressed: { backgroundColor: tokens.color.schh },
