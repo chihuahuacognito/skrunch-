@@ -1,6 +1,6 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import {
@@ -26,9 +26,6 @@ import { Toast } from '../../ui/Toast';
 
 // Tunable (spec 6.2): the soft "enough for tonight" mark, in direct sets for the group.
 const ENOUGH_SETS = 8;
-// The header goes mini past this scroll offset and back to full below the lower one (a gap, so it never flickers).
-const COMPACT_AT = 40;
-const FULL_BELOW = 8;
 
 const BY_ID = new Map(LIBRARY.map(e => [e.id, e]));
 const NAMES = new Map(LIBRARY.map(e => [e.id, e.name]));
@@ -75,7 +72,6 @@ function Group({ group }: { group: GroupId }) {
   const [addKey, setAddKey] = useState(0);
   // Added while the Add sheet is open: they stay in its list, marked as added.
   const [addedNow, setAddedNow] = useState<string[]>([]);
-  const [compact, setCompact] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastKey = useRef(0);
 
@@ -140,10 +136,6 @@ function Group({ group }: { group: GroupId }) {
     setAddKey(k => k + 1);
     setAddOpen(true);
   };
-  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const y = e.nativeEvent.contentOffset.y;
-    setCompact(c => (y > COMPACT_AT ? true : y < FULL_BELOW ? false : c));
-  };
 
   const detailAction: DetailAction | undefined = detail === null ? undefined
     : listed.has(detail) ? { kind: 'in' }
@@ -178,14 +170,10 @@ function Group({ group }: { group: GroupId }) {
   const home = () => (router.canGoBack() ? router.back() : router.replace('/'));
   return (
     <SafeAreaView testID={`screen-group-${group}`} style={styles.root} edges={['top', 'left', 'right']}>
-      <GroupHeader group={group} status={status} tonight={directTonight} enough={ENOUGH_SETS} compact={compact} onBack={home} />
-      <ScrollView testID="group-scroll" style={styles.list} contentContainerStyle={styles.scroll} onScroll={onScroll} scrollEventThrottle={16}>
+      <GroupHeader group={group} status={status} tonight={directTonight} enough={ENOUGH_SETS} onBack={home} />
+      <ScrollView testID="group-scroll" style={styles.list} contentContainerStyle={styles.scroll}>
         {lineup !== null ? (
           <>
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Exercises</Text>
-              <Text style={styles.sectionNote}>Adds and removes are kept for next time</Text>
-            </View>
             {summary.sets === 0 && cards.length > 0 && warmupItems.length > 0 ? <WarmupRow items={warmupItems} /> : null}
             {cards.map(({ exerciseId: id }) => (
               <LineupCard
@@ -305,12 +293,9 @@ function WarmupRow({ items }: { items: PlannedExercise[] }) {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: tokens.color.bg },
   list: { flex: 1 },
-  scroll: { paddingTop: 4, paddingHorizontal: tokens.space.lg, paddingBottom: tokens.space.lg, gap: 10 },
-  section: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: tokens.space.sm, paddingHorizontal: 4 },
-  sectionTitle: { color: tokens.color.on, fontSize: tokens.type.body, ...font(600) },
-  sectionNote: { flexShrink: 1, color: tokens.color.onv, fontSize: tokens.type.label, ...font(400) },
+  scroll: { paddingTop: 2, paddingHorizontal: tokens.space.md, paddingBottom: tokens.space.lg, gap: tokens.space.sm },
   warm: { backgroundColor: tokens.color.sc, borderRadius: tokens.radius.tile },
-  warmHead: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: tokens.space.md },
+  warmHead: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: tokens.space.md },
   warmTitle: { flex: 1, color: tokens.color.on, fontSize: tokens.type.sub, ...font(400) },
   flip: { transform: [{ rotate: '180deg' }] },
   warmItems: { gap: 6, paddingLeft: 40, paddingRight: tokens.space.md, paddingBottom: tokens.space.md },

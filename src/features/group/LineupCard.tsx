@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { GROUP_LABEL, type GroupId, type LoggedSet, type Target } from '../../builder';
@@ -10,10 +10,14 @@ import { SetButtons } from './SetButtons';
 
 const CHECK = 'M5 12.5l4.5 4.5L19 7.5';
 
-/** Compact lineup card: photo, name, tappable target, last time, overflow menu and one button per set. Collapses to a green row when complete. */
-export function LineupCard({ exerciseId, name, group, target, done, last, onSet, onEdit, onMarkAll, onRemove, onUndo, onWatch }: {
-  exerciseId: string; name: string; group: GroupId; target: Target; done: LoggedSet[]; last: string;
-  onSet(i: number): void; onEdit(): void; onMarkAll(): void; onRemove(): void; onUndo(): void; onWatch(): void;
+/**
+ * Compact exercise card shared by the group and Cardio screens: photo, name, tappable target, last time, overflow menu
+ * and one button per set (or `timer` for timed work). Collapses to a green row when complete. Remove shows only with
+ * `onRemove` and a `group`.
+ */
+export function LineupCard({ exerciseId, name, group, target, done, last, onSet, onEdit, onMarkAll, onRemove, onUndo, onWatch, timer }: {
+  exerciseId: string; name: string; group?: GroupId; target: Target; done: LoggedSet[]; last: string;
+  onSet(i: number): void; onEdit(): void; onMarkAll(): void; onRemove?(): void; onUndo(): void; onWatch(): void; timer?: ReactNode;
 }) {
   const [menu, setMenu] = useState(false);
   const pick = (fn: () => void) => () => { setMenu(false); fn(); };
@@ -41,7 +45,7 @@ export function LineupCard({ exerciseId, name, group, target, done, last, onSet,
     <View testID={`lineup-card-${exerciseId}`} style={styles.card}>
       <View style={styles.top}>
         <Pressable testID={`watch-${exerciseId}`} accessibilityRole="button" accessibilityLabel={`Watch ${name} demo`} onPress={onWatch}>
-          <ExercisePhoto exerciseId={exerciseId} size={56} group={group} initial={name[0]} animate={false} />
+          <ExercisePhoto exerciseId={exerciseId} size={48} group={group} initial={name[0]} animate={false} />
           <View style={styles.play}>
             <Svg width={10} height={10} viewBox="0 0 24 24" fill={tokens.color.on}>
               <Path d="M7 4.5v15l13-7.5z" />
@@ -55,6 +59,7 @@ export function LineupCard({ exerciseId, name, group, target, done, last, onSet,
             accessibilityRole="button"
             accessibilityLabel={`Edit ${name} target`}
             onPress={onEdit}
+            hitSlop={{ top: 8, bottom: 8 }}
             style={styles.target}
           >
             <Text style={styles.targetText}>{targetText(target)}</Text>
@@ -88,29 +93,31 @@ export function LineupCard({ exerciseId, name, group, target, done, last, onSet,
           <Pressable testID={`menu-all-${exerciseId}`} accessibilityRole="button" onPress={pick(onMarkAll)} style={styles.item}>
             <Text style={styles.itemText}>Mark all sets done</Text>
           </Pressable>
-          <Pressable testID={`menu-remove-${exerciseId}`} accessibilityRole="button" onPress={pick(onRemove)} style={styles.item}>
-            <Text style={[styles.itemText, styles.remove]}>{`Remove from ${GROUP_LABEL[group]}`}</Text>
-          </Pressable>
+          {onRemove && group ? (
+            <Pressable testID={`menu-remove-${exerciseId}`} accessibilityRole="button" onPress={pick(onRemove)} style={styles.item}>
+              <Text style={[styles.itemText, styles.remove]}>{`Remove from ${GROUP_LABEL[group]}`}</Text>
+            </Pressable>
+          ) : null}
         </View>
       )}
-      <SetButtons exerciseId={exerciseId} count={target.sets} done={done.length} onTap={onSet} />
+      {timer ?? <SetButtons exerciseId={exerciseId} count={target.sets} done={done.length} onTap={onSet} />}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: tokens.color.sc, borderRadius: tokens.radius.tile, padding: tokens.space.md, gap: tokens.space.md },
+  card: { backgroundColor: tokens.color.sc, borderRadius: tokens.radius.tile, padding: 10, gap: tokens.space.sm },
   top: { flexDirection: 'row', alignItems: 'flex-start', gap: tokens.space.md },
   play: {
     position: 'absolute', right: 3, bottom: 3, width: 18, height: 18, borderRadius: 9,
     backgroundColor: 'rgba(22,18,30,0.85)', alignItems: 'center', justifyContent: 'center',
   },
-  text: { flex: 1, gap: 2 },
+  text: { flex: 1, gap: 1 },
   name: { color: tokens.color.on, fontSize: tokens.type.body, ...font(600) },
-  target: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'baseline', gap: 6, minHeight: 44, paddingVertical: 2 },
-  targetText: { color: tokens.color.on, fontSize: tokens.type.title, ...font(600), fontVariant: ['tabular-nums'] },
+  target: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'baseline', gap: 6 },
+  targetText: { color: tokens.color.on, fontSize: tokens.type.body + 2, ...font(600), fontVariant: ['tabular-nums'] },
   sub: { color: tokens.color.onv, fontSize: tokens.type.sub, ...font(400) },
-  more: { width: 44, height: 44, marginTop: -6, marginRight: -6, alignItems: 'center', justifyContent: 'center' },
+  more: { width: 40, height: 40, marginTop: -6, marginRight: -6, alignItems: 'center', justifyContent: 'center' },
   menu: { backgroundColor: tokens.color.schh, borderRadius: 16, paddingVertical: 6 },
   item: { minHeight: 48, justifyContent: 'center', paddingHorizontal: tokens.space.lg },
   itemText: { color: tokens.color.on, fontSize: tokens.type.body, ...font(400) },

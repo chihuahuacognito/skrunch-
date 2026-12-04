@@ -51,14 +51,12 @@ const remove = async (id: string) => {
   await flush();
 };
 
-test('renders the header, the section line and 3 cards; the main lift shows its exact target and last line', async () => {
+test('renders the header and 3 cards; the main lift shows its exact target and last line', async () => {
   await open();
-  const header = within(screen.getByTestId('group-header-full'));
+  const header = within(screen.getByTestId('group-header'));
   expect(header.getByText('Quads')).toBeTruthy();
   expect(header.getByText('Rested · last worked 9 days ago')).toBeTruthy();
-  expect(header.getByText('This week')).toBeTruthy();
-  expect(screen.getByText('Exercises')).toBeTruthy();
-  expect(screen.getByText('Adds and removes are kept for next time')).toBeTruthy();
+  expect(header.getByTestId('chip-week')).toBeTruthy();
   expect(cardIds()[0]).toBe('Barbell_Squat');
   const card = within(screen.getByTestId('lineup-card-Barbell_Squat'));
   expect(card.getByText('3 × 6 @ 60 kg')).toBeTruthy();
@@ -154,12 +152,11 @@ test('the warm-up row shows before the first set of the evening, opens, and goes
   await waitFor(() => expect(screen.queryByText(/^Warm-up ·/)).toBeNull());
 });
 
-test('the Tonight tile turns to enough at 8 direct sets tonight', async () => {
+test('the Tonight chip reads 8/8 at 8 direct sets tonight', async () => {
   await saveSession(db, day(TODAY, 'Leg_Press', sets(8, 100, 10), 10));
   await open();
-  const header = within(screen.getByTestId('group-header-full'));
-  expect(header.getByText('Tonight · enough')).toBeTruthy();
-  expect(header.getByText(' / ~8 sets')).toBeTruthy();
+  const chip = within(screen.getByTestId('chip-tonight'));
+  expect(chip.getByText('8/8')).toBeTruthy();
 });
 
 test('the Home chip returns Home', async () => {
@@ -326,24 +323,10 @@ test('an emptied group shows only the header and Add exercise after remount', as
   await mount();
   await waitFor(() => expect(screen.getByTestId('add-exercise')).toBeTruthy());
   await flush();
-  expect(screen.getByTestId('group-header-full')).toBeTruthy();
+  expect(screen.getByTestId('group-header')).toBeTruthy();
   expect(cardIds()).toEqual([]);
   expect(screen.queryByText(/^Warm-up ·/)).toBeNull();
   expect((await loadLineups(db)).quads).toEqual([]);
-});
-
-test('scrolling past 40 shows the mini header; back to top restores it', async () => {
-  await open();
-  const scroll = (y: number) => fireEvent.scroll(screen.getByTestId('group-scroll'), { nativeEvent: { contentOffset: { x: 0, y } } });
-  await scroll(30);
-  expect(screen.getByTestId('group-header-full')).toBeTruthy();
-  await scroll(60);
-  expect(screen.getByTestId('group-header-mini')).toBeTruthy();
-  expect(screen.queryByTestId('group-header-full')).toBeNull();
-  await scroll(20);
-  expect(screen.getByTestId('group-header-mini')).toBeTruthy();
-  await scroll(0);
-  expect(screen.getByTestId('group-header-full')).toBeTruthy();
 });
 
 test('a list id missing from the library is skipped', async () => {

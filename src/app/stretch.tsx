@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 import { GROUP_MUSCLES, GROUPS, tonightSummary } from '../builder';
 import { BUDGET_TO_REGION, cooldown } from '../builder/parts';
 import { ExercisePhoto } from '../features/photo/ExercisePhoto';
@@ -10,7 +11,7 @@ import { font } from '../theme/font';
 import { tokens } from '../theme/tokens';
 import { doseText } from '../ui/format';
 import { LIBRARY } from '../ui/library';
-import { Panel } from '../ui/Panel';
+import { ScreenHeader } from '../ui/ScreenHeader';
 
 const NAMES = new Map(LIBRARY.map(e => [e.id, e.name]));
 
@@ -26,25 +27,33 @@ export default function StretchScreen() {
   }, [input, today]);
   if (!ready) return <View testID="screen-stretch" style={styles.root} />;
   return (
-    <SafeAreaView testID="screen-stretch" style={styles.root}>
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <Text style={styles.title}>Stretch</Text>
-        <Panel onPress={() => router.push('/desk')} label="Desk reset, 5 to 10 minutes" style={styles.card}>
-          <Text style={styles.name}>Desk reset</Text>
-          <Text style={styles.sub}>Back, hips and hamstrings · 5-10 min</Text>
-        </Panel>
-        <Panel style={styles.card}>
-          <Text style={styles.name}>Cool-down</Text>
-          {items.map(i => (
-            <View key={i.exerciseId} testID={`cooldown-${i.exerciseId}`} style={styles.row}>
-              <ExercisePhoto exerciseId={i.exerciseId} size={56} initial={NAMES.get(i.exerciseId)?.[0]} animate={false} webLink />
-              <View style={styles.rowText}>
-                <Text style={styles.rowName}>{NAMES.get(i.exerciseId) ?? i.exerciseId}</Text>
-                <Text style={styles.sub}>{doseText(i.sets, i.dose)}</Text>
-              </View>
+    <SafeAreaView testID="screen-stretch" style={styles.root} edges={['top', 'left', 'right']}>
+      <ScreenHeader title="Stretch" sub="Nothing here is logged" onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+      <ScrollView style={styles.list} contentContainerStyle={styles.scroll}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Desk reset, 5 to 10 minutes"
+          onPress={() => router.push('/desk')}
+          style={({ pressed }) => [styles.desk, pressed && styles.pressed]}
+        >
+          <View style={styles.deskText}>
+            <Text style={styles.deskName}>Desk reset</Text>
+            <Text style={styles.deskSub}>Back, hips and hamstrings · 5-10 min</Text>
+          </View>
+          <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={tokens.color.onpric} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+            <Path d="M9 6l6 6-6 6" />
+          </Svg>
+        </Pressable>
+        <Text style={styles.section}>Cool-down</Text>
+        {items.map(i => (
+          <View key={i.exerciseId} testID={`cooldown-${i.exerciseId}`} style={styles.row}>
+            <ExercisePhoto exerciseId={i.exerciseId} size={48} initial={NAMES.get(i.exerciseId)?.[0]} animate={false} webLink />
+            <View style={styles.rowText}>
+              <Text style={styles.rowName}>{NAMES.get(i.exerciseId) ?? i.exerciseId}</Text>
+              <Text style={styles.sub}>{doseText(i.sets, i.dose)}</Text>
             </View>
-          ))}
-        </Panel>
+          </View>
+        ))}
       </ScrollView>
     </SafeAreaView>
   );
@@ -52,12 +61,21 @@ export default function StretchScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: tokens.color.bg },
-  scroll: { padding: tokens.space.md, gap: tokens.space.md, paddingBottom: tokens.space.xl },
-  title: { color: tokens.color.on, fontSize: tokens.font.size.title, ...font(500), marginLeft: 4 },
-  card: { gap: tokens.space.sm, paddingHorizontal: tokens.space.lg },
-  name: { color: tokens.color.on, fontSize: tokens.font.size.name, ...font(500) },
-  sub: { color: tokens.color.onv, ...font(400), fontSize: tokens.font.size.sub },
-  row: { flexDirection: 'row', alignItems: 'center', gap: tokens.space.md, minHeight: 64 },
-  rowText: { flex: 1, gap: 2 },
-  rowName: { color: tokens.color.on, fontSize: tokens.font.size.body, ...font(500) },
+  list: { flex: 1 },
+  scroll: { paddingTop: 2, paddingHorizontal: tokens.space.md, paddingBottom: tokens.space.xl, gap: tokens.space.sm },
+  desk: {
+    flexDirection: 'row', alignItems: 'center', gap: tokens.space.md, minHeight: 64, borderRadius: tokens.radius.tile,
+    backgroundColor: tokens.color.pric, paddingVertical: 10, paddingLeft: tokens.space.lg, paddingRight: tokens.space.md,
+  },
+  pressed: { opacity: 0.85 },
+  deskText: { flex: 1, gap: 2 },
+  deskName: { color: tokens.color.onpric, fontSize: tokens.type.body, ...font(600) },
+  deskSub: { color: tokens.color.onpric, fontSize: tokens.type.sub, ...font(400) },
+  section: { color: tokens.color.onv, fontSize: tokens.type.sub, ...font(600), marginTop: tokens.space.xs, marginLeft: 4 },
+  row: {
+    flexDirection: 'row', alignItems: 'center', gap: tokens.space.md, backgroundColor: tokens.color.sc, borderRadius: tokens.radius.tile, padding: 10,
+  },
+  rowText: { flex: 1, gap: 1 },
+  rowName: { color: tokens.color.on, fontSize: tokens.type.body, ...font(600) },
+  sub: { color: tokens.color.onv, fontSize: tokens.type.sub, ...font(400) },
 });

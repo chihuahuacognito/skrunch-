@@ -1,6 +1,6 @@
-import { useIsFocused, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useEffect, useMemo } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { blockState, cardioWeek, groupStatus, tonightSummary } from '../builder';
 import { ActionButtons } from '../features/home/ActionButtons';
@@ -11,7 +11,9 @@ import { StatBubbles } from '../features/home/StatBubbles';
 import { TonightPill } from '../features/home/TonightPill';
 import { useSelection } from '../features/home/useSelection';
 import { useTonight } from '../features/tonight/useTonight';
+import { font } from '../theme/font';
 import { tokens } from '../theme/tokens';
+import { versionText } from '../ui/version';
 
 // Tunable: reopening the app this soon after the last action lands back in the last group (spec 6).
 const REOPEN_MS = 45 * 60 * 1000;
@@ -26,8 +28,6 @@ export default function Home() {
   const tonight = useMemo(() => tonightSummary(input), [input]);
   const deload = useMemo(() => blockState(history, today).deload, [history, today]);
   const { selected, select, open } = useSelection(g => router.push(`/group/${g}`));
-  // Home stays mounted under every other screen; its loops run only while it is on top.
-  const focused = useIsFocused();
 
   useEffect(() => {
     if (!ready || !claimReopen()) return;
@@ -50,13 +50,14 @@ export default function Home() {
           onHistory={() => router.push('/history')}
           onCardio={() => router.push('/cardio')}
         />
-        <FigureCard status={status} selected={selected} onSelect={select} active={focused} />
-        <MuscleTiles status={status} selected={selected} onOpen={open} active={focused} />
+        <FigureCard status={status} selected={selected} onSelect={select} />
+        <MuscleTiles status={status} selected={selected} onOpen={open} />
         <View style={styles.bottom}>
           {tonight.sets > 0 ? (
             <TonightPill group={pill.group} extra={pill.extra} sets={tonight.sets} firstSetAt={state.firstSetAt} onPress={open} />
           ) : null}
           <ActionButtons onCardio={() => router.push('/cardio')} onStretch={() => router.push('/stretch')} />
+          <Text testID="app-version" style={styles.version}>{versionText()}</Text>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -68,4 +69,5 @@ const styles = StyleSheet.create({
   // flexGrow lets the bottom block sit at the bottom on a tall phone and scroll on a short one (plan, call 6).
   scroll: { flexGrow: 1, padding: 10, gap: 8 },
   bottom: { marginTop: 'auto', gap: 8 },
+  version: { alignSelf: 'center', color: tokens.color.ol, fontSize: 11, ...font(400) },
 });

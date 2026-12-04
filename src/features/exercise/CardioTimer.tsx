@@ -5,10 +5,10 @@ import { tokens } from '../../theme/tokens';
 import { clock } from '../../ui/format';
 
 /**
- * An optional elapsed-time timer for timed cardio, shown while the app is open. It never logs: Completed (or Edit)
- * does. No notification, so nothing fights the locked phone.
+ * Timed cardio's action row: an optional elapsed-time timer (shown while the app is open, never logs) and Done, which
+ * logs the target. No notification, so nothing fights the locked phone.
  */
-export function CardioTimer({ onEdit }: { onEdit(): void }) {
+export function CardioTimer({ exerciseId, onDone }: { exerciseId: string; onDone(): void }) {
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -21,30 +21,36 @@ export function CardioTimer({ onEdit }: { onEdit(): void }) {
     <View style={styles.row}>
       <Pressable
         accessibilityRole="button"
+        hitSlop={{ top: 6, bottom: 6 }}
         onPress={() => {
           setNow(Date.now());
           setStartedAt(running ? null : Date.now());
         }}
-        style={[styles.button, running && styles.running]}
+        style={[styles.btn, styles.timer, running && styles.running]}
       >
-        <Text style={[styles.buttonText, running && styles.runningText]}>{running ? 'Stop timer' : 'Start timer'}</Text>
+        <Text style={[styles.label, { color: running ? tokens.color.onpric : tokens.color.pri }]}>
+          {running ? `Stop · ${clock((now - startedAt) / 1000)}` : 'Start timer'}
+        </Text>
       </Pressable>
-      {running ? <Text style={styles.elapsed}>{clock((now - startedAt) / 1000)}</Text> : <View style={styles.spacer} />}
-      <Pressable accessibilityRole="button" accessibilityLabel="Edit" onPress={onEdit} style={styles.edit}>
-        <Text style={styles.editText}>Edit</Text>
+      <Pressable
+        testID={`complete-${exerciseId}`}
+        accessibilityRole="button"
+        accessibilityLabel="Done, log it"
+        hitSlop={{ top: 6, bottom: 6 }}
+        onPress={onDone}
+        style={[styles.btn, styles.done]}
+      >
+        <Text style={[styles.label, { color: tokens.color.onpri }]}>Done</Text>
       </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: tokens.space.md },
-  button: { minHeight: 44, paddingHorizontal: tokens.space.lg, borderRadius: 22, borderWidth: 1, borderColor: tokens.color.pri, justifyContent: 'center' },
+  row: { flexDirection: 'row', gap: tokens.space.sm },
+  btn: { flex: 1, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  timer: { backgroundColor: 'rgba(203,184,255,0.12)', borderWidth: 2, borderColor: tokens.color.pri },
   running: { backgroundColor: tokens.color.pric, borderColor: tokens.color.pric },
-  buttonText: { color: tokens.color.pri, fontSize: 14, ...font(500) },
-  runningText: { color: tokens.color.onpric },
-  elapsed: { flex: 1, color: tokens.color.on, fontSize: tokens.font.size.target, ...font(700), fontVariant: ['tabular-nums'] },
-  spacer: { flex: 1 },
-  edit: { minHeight: 44, justifyContent: 'center', paddingHorizontal: tokens.space.sm },
-  editText: { color: tokens.color.pri, fontSize: 14, ...font(500) },
+  done: { backgroundColor: tokens.color.pri },
+  label: { fontSize: tokens.type.sub, ...font(600), fontVariant: ['tabular-nums'] },
 });

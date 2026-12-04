@@ -6,8 +6,8 @@ import { tokens } from '../../theme/tokens';
 import { StateIcon } from '../../ui/StateIcon';
 
 /** Front and back figures, each on its own deep panel with a label pill, over the Hot / Warm / Ready legend. */
-export function FigureCard({ status, selected, onSelect, active = true }: {
-  status: Record<GroupId, GroupStatus>; selected: GroupId | null; onSelect(g: GroupId): void; active?: boolean;
+export function FigureCard({ status, selected, onSelect }: {
+  status: Record<GroupId, GroupStatus>; selected: GroupId | null; onSelect(g: GroupId): void;
 }) {
   return (
     <View style={styles.card}>
@@ -23,7 +23,7 @@ export function FigureCard({ status, selected, onSelect, active = true }: {
       </View>
       <View style={styles.legend}>
         <Chip label="Hot · 0–1d"><View style={styles.hot} /></Chip>
-        <Chip label="Warm · 2–4d"><StateIcon recency="recovering" color={tokens.color.recov} testID="legend-warm" active={active} /></Chip>
+        <Chip label="Warm · 2–4d"><StateIcon recency="recovering" color={tokens.color.recov} testID="legend-warm" /></Chip>
         <Chip label="Ready · 5d+"><StateIcon recency="rested" color={tokens.color.rest} testID="legend-ready" /></Chip>
       </View>
     </View>

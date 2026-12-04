@@ -59,10 +59,3 @@ test('the progress ring is drawn on a canvas big enough for its 6 dp stroke (rad
   const width = ring.props.width ?? StyleSheet.flatten(ring.props.style)?.width;
   expect(Number(width)).toBeGreaterThanOrEqual(34);
 });
-
-test('inactive tiles (Home covered by another screen) do not spin', async () => {
-  const s = { ...status, back: st(6, 12, 3) };
-  await render(<MuscleTiles status={s} selected={null} onOpen={() => {}} active={false} />);
-  expect(screen.getAllByTestId('icon-recovering').length).toBeGreaterThan(0);
-  expect(screen.queryAllByTestId('spin')).toHaveLength(0);
-});

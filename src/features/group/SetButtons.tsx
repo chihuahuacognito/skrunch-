@@ -22,10 +22,11 @@ export function SetButtons({ exerciseId, count, done, onTap }: {
             accessibilityState={{ disabled: !next }}
             disabled={!next}
             onPress={() => onTap(i)}
+            hitSlop={{ top: 6, bottom: 6 }}
             style={[styles.btn, isDone ? styles.done : next ? styles.next : styles.later]}
           >
             {isDone && (
-              <Svg testID={`set-check-${exerciseId}-${i}`} width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.8} strokeLinecap="round" strokeLinejoin="round">
+              <Svg testID={`set-check-${exerciseId}-${i}`} width={16} height={16} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.8} strokeLinecap="round" strokeLinejoin="round">
                 <Path d="M5 12.5l4.5 4.5L19 7.5" />
               </Svg>
             )}
@@ -39,9 +40,9 @@ export function SetButtons({ exerciseId, count, done, onTap }: {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: tokens.space.sm },
-  btn: { flex: 1, height: 48, borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  btn: { flex: 1, height: 36, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   done: { backgroundColor: tokens.color.pri },
   next: { backgroundColor: 'rgba(203,184,255,0.12)', borderWidth: 2, borderColor: tokens.color.pri },
   later: { borderWidth: 1, borderColor: tokens.color.olv },
-  label: { fontSize: tokens.type.body, ...font(600) },
+  label: { fontSize: tokens.type.sub, ...font(600) },
 });

@@ -39,40 +39,40 @@ const firstZone2 = () => cardioPicks({ library: LIBRARY, history: { sessions: []
 test('cardio shows the week numbers and 25 min Zone 2 targets', async () => {
   await saveSession(db, timed('2026-11-23', 'Walking_Treadmill', 40, false));
   await open();
-  expect(screen.getByText('Zone 2 · 40/150 min')).toBeTruthy();
-  expect(screen.getByText('Intervals · 0/2 this week')).toBeTruthy();
+  expect(within(screen.getByTestId('chip-zone2')).getByText('40/150')).toBeTruthy();
+  expect(within(screen.getByTestId('chip-intervals')).getByText('0/2')).toBeTruthy();
   expect(screen.getAllByText('25 min').length).toBeGreaterThan(0);
-  expect(screen.getByText('ZONE 2')).toBeTruthy();
-  expect(screen.getByText('INTERVALS')).toBeTruthy();
+  expect(screen.getByText('Zone 2')).toBeTruthy();
+  expect(screen.getByText('Intervals')).toBeTruthy();
 });
 
-test('Completed on Zone 2 logs 25 min and the header becomes 25/150', async () => {
+test('Done on Zone 2 logs 25 min and the header becomes 25/150', async () => {
   await open();
-  const id = screen.getAllByTestId(/^exercise-card-/).map(c => c.props.testID.replace('exercise-card-', '')).find(x => x === firstZone2())!;
+  const id = screen.getAllByTestId(/^lineup-card-/).map(c => c.props.testID.replace('lineup-card-', '')).find(x => x === firstZone2())!;
   await fireEvent.press(screen.getByTestId(`complete-${id}`));
   await flush();
   expect(await tonight(id)).toEqual([{ weight: null, reps: null, seconds: 1500 }]);
-  expect(await screen.findByText('Zone 2 · 25/150 min')).toBeTruthy();
+  expect(await within(screen.getByTestId('chip-zone2')).findByText('25/150')).toBeTruthy();
 });
 
 test('the Zone 2 timer shows elapsed time and never logs on its own', async () => {
   await open();
   const id = firstZone2();
-  await fireEvent.press(within(screen.getByTestId(`exercise-card-${id}`)).getByText('Start timer'));
+  await fireEvent.press(within(screen.getByTestId(`lineup-card-${id}`)).getByText('Start timer'));
   await act(async () => { jest.advanceTimersByTime(65_000); });
-  expect(within(screen.getByTestId(`exercise-card-${id}`)).getByText('1:05')).toBeTruthy();
+  expect(within(screen.getByTestId(`lineup-card-${id}`)).getByText('Stop · 1:05')).toBeTruthy();
   expect(await tonight(id)).toEqual([]);
 });
 
 test('a rep interval logs through 4 dots and marks the day as an interval day', async () => {
   await open();
   for (const i of [0, 1, 2, 3]) {
-    await fireEvent.press(screen.getByTestId(`dot-burpees-${i}`));
+    await fireEvent.press(screen.getByTestId(`set-burpees-${i}`));
     await flush();
   }
   expect(await tonight('burpees')).toHaveLength(4);
   expect((await loadHistory(db)).sessions.find(s => s.date === TODAY)?.intervals).toBe(true);
-  expect(await screen.findByText('Intervals · 1/2 this week')).toBeTruthy();
+  expect(await within(screen.getByTestId('chip-intervals')).findByText('1/2')).toBeTruthy();
 });
 
 test('the cap note appears at 2 interval days', async () => {

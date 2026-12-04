@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -6,19 +7,20 @@ import { daysBetween } from '../builder/dates';
 import { CardioTimer } from '../features/exercise/CardioTimer';
 import { DetailSheet } from '../features/exercise/DetailSheet';
 import { EditSheet, type EditValues } from '../features/exercise/EditSheet';
-import { ExerciseCard } from '../features/exercise/ExerciseCard';
-import { RestPanel } from '../features/exercise/RestPanel';
 import { lastText } from '../features/exercise/text';
+import { LineupCard } from '../features/group/LineupCard';
+import { RestRow } from '../features/group/RestRow';
 import { useTonight } from '../features/tonight/useTonight';
 import { font } from '../theme/font';
 import { tokens } from '../theme/tokens';
 import { LIBRARY } from '../ui/library';
-import { Bar, Panel } from '../ui/Panel';
+import { ScreenHeader, StatChip } from '../ui/ScreenHeader';
 
 const BY_ID = new Map(LIBRARY.map(e => [e.id, e]));
 
 /** Zone 2 minutes toward the weekly target and the interval cap, then every Zone 2 and interval item. */
 export default function CardioScreen() {
+  const router = useRouter();
   const api = useTonight();
   const { ready, input, history, today, state } = api;
   const week = useMemo(() => cardioWeek(input), [input]);
@@ -36,21 +38,21 @@ export default function CardioScreen() {
     const e = BY_ID.get(id)!;
     const target = api.targetOf(id);
     const timed = target.minutes !== null;
+    const complete = () => void api.complete(id, target, intervalsOf(id));
     return (
-      <ExerciseCard
+      <LineupCard
         key={id}
         exerciseId={id}
         name={e.name}
-        role={!intervalsOf(id) ? 'STEADY' : timed ? 'TIMED' : 'ROUNDS'}
         target={target}
         done={api.doneSets(id)}
         last={last(id)}
-        onDot={i => i === api.doneSets(id).length && void api.logDot(id, i, target, intervalsOf(id))}
-        onComplete={() => void api.complete(id, target, intervalsOf(id))}
+        onSet={i => i === api.doneSets(id).length && void api.logDot(id, i, target, intervalsOf(id))}
         onEdit={() => setEditing(id)}
+        onMarkAll={complete}
         onUndo={() => void api.undo(id)}
-        onPhoto={() => setDetail(id)}
-        timer={timed ? <CardioTimer onEdit={() => setEditing(id)} /> : undefined}
+        onWatch={() => setDetail(id)}
+        timer={timed ? <CardioTimer exerciseId={id} onDone={complete} /> : undefined}
       />
     );
   };
@@ -72,22 +74,20 @@ export default function CardioScreen() {
 
   return (
     <SafeAreaView testID="screen-cardio" style={styles.root} edges={['top', 'left', 'right']}>
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <Panel style={styles.header}>
-          <Text style={styles.title}>Cardio</Text>
-          <Text style={styles.line}>{`Zone 2 · ${week.zone2Minutes}/${week.zone2Target} min`}</Text>
-          <Bar fraction={week.zone2Minutes / week.zone2Target} />
-          <Text style={styles.line}>{`Intervals · ${week.intervalDays}/${week.intervalCap} this week`}</Text>
-        </Panel>
-        <Text style={styles.section}>ZONE 2</Text>
+      <ScreenHeader testID="cardio-header" title="Cardio" sub="This week" onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}>
+        <StatChip testID="chip-zone2" value={`${week.zone2Minutes}/${week.zone2Target}`} label="zone 2 min" tone={week.zone2Minutes >= week.zone2Target ? 'ok' : undefined} />
+        <StatChip testID="chip-intervals" value={`${week.intervalDays}/${week.intervalCap}`} label="intervals" />
+      </ScreenHeader>
+      <ScrollView style={styles.list} contentContainerStyle={styles.scroll}>
+        <Text style={styles.section}>Zone 2</Text>
         {picks.zone2.map(card)}
-        <Text style={styles.section}>INTERVALS</Text>
+        <Text style={styles.section}>Intervals</Text>
         {week.intervalDays >= week.intervalCap ? <Text style={styles.note}>{`${week.intervalDays} of ${week.intervalCap} done this week`}</Text> : null}
         {picks.intervals.map(card)}
       </ScrollView>
       {state.rest ? (
-        <View style={styles.bottom}>
-          <RestPanel rest={state.rest} name={BY_ID.get(state.rest.exerciseId)?.name ?? ''} onPlus={() => api.restPlus(15)} onSkip={api.restSkip} />
+        <View style={styles.dock}>
+          <RestRow rest={state.rest} name={BY_ID.get(state.rest.exerciseId)?.name ?? ''} onPlus={() => api.restPlus(15)} onSkip={api.restSkip} />
         </View>
       ) : null}
       <EditSheet
@@ -114,11 +114,12 @@ export default function CardioScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: tokens.color.bg },
-  scroll: { padding: tokens.space.md, gap: 10, paddingBottom: tokens.space.xl },
-  header: { gap: tokens.space.sm, paddingHorizontal: tokens.space.lg },
-  title: { color: tokens.color.on, fontSize: tokens.font.size.title, ...font(500) },
-  line: { color: tokens.color.onv, ...font(400), fontSize: 14 },
-  section: { color: tokens.color.onv, fontSize: tokens.font.size.label, ...font(700), letterSpacing: 1, marginTop: tokens.space.sm, marginLeft: 4 },
-  note: { color: tokens.color.onv, ...font(400), fontSize: tokens.font.size.sub, marginLeft: 4 },
-  bottom: { backgroundColor: tokens.color.sch, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: tokens.space.md },
+  list: { flex: 1 },
+  scroll: { paddingTop: 2, paddingHorizontal: tokens.space.md, paddingBottom: tokens.space.lg, gap: tokens.space.sm },
+  section: { color: tokens.color.onv, fontSize: tokens.type.sub, ...font(600), marginTop: tokens.space.xs, marginLeft: 4 },
+  note: { color: tokens.color.onv, fontSize: tokens.type.label, ...font(400), marginLeft: 4 },
+  dock: {
+    backgroundColor: tokens.color.sch, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 10, paddingHorizontal: tokens.space.md,
+    paddingBottom: 14,
+  },
 });

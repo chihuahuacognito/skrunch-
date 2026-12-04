@@ -6,30 +6,17 @@ import { RestRow } from '../../features/group/RestRow';
 const status = (over: Partial<GroupStatus> = {}): GroupStatus =>
   ({ recency: 'rested', daysSince: 6, sets: 5, target: 12, behind: false, ...over }) as GroupStatus;
 
-test('full header shows week and tonight tiles; Behind only when behind', async () => {
-  const { rerender } = await render(<GroupHeader group="quads" status={status()} tonight={3} enough={8} compact={false} onBack={() => {}} />);
-  expect(screen.getByTestId('group-header-full')).toBeTruthy();
-  expect(screen.getByText('Quads')).toBeTruthy();
-  expect(screen.getByText('This week')).toBeTruthy();
-  expect(screen.getByText('Tonight')).toBeTruthy();
-  expect(screen.getByText(/Rested · last worked 6 days ago/)).toBeTruthy();
-  expect(screen.queryByText('Behind')).toBeNull();
-  await rerender(<GroupHeader group="quads" status={status({ behind: true })} tonight={3} enough={8} compact={false} onBack={() => {}} />);
-  expect(screen.getByText('Behind')).toBeTruthy();
-});
-
-test('tonight tile reads Tonight · enough at 8', async () => {
-  await render(<GroupHeader group="quads" status={status()} tonight={8} enough={8} compact={false} onBack={() => {}} />);
-  expect(screen.getByText('Tonight · enough')).toBeTruthy();
-});
-
-test('compact renders the mini row only', async () => {
+test('one fixed header: name, last worked, week and tonight chips; behind tints the week chip', async () => {
   const onBack = jest.fn();
-  await render(<GroupHeader group="quads" status={status()} tonight={3} enough={8} compact onBack={onBack} />);
-  expect(screen.getByTestId('group-header-mini')).toBeTruthy();
-  expect(screen.queryByTestId('group-header-full')).toBeNull();
-  expect(screen.getByText(/Week/)).toBeTruthy();
-  expect(screen.getByText(/3\/8/)).toBeTruthy();
+  const { rerender } = await render(<GroupHeader group="quads" status={status()} tonight={3} enough={8} onBack={onBack} />);
+  expect(screen.getByTestId('group-header')).toBeTruthy();
+  expect(screen.getByText('Quads')).toBeTruthy();
+  expect(screen.getByText(/Rested · last worked 6 days ago/)).toBeTruthy();
+  expect(screen.getByText('5/12')).toBeTruthy();
+  expect(screen.getByText('week')).toBeTruthy();
+  expect(screen.getByText('3/8')).toBeTruthy();
+  await rerender(<GroupHeader group="quads" status={status({ behind: true })} tonight={3} enough={8} onBack={onBack} />);
+  expect(screen.getByText('behind')).toBeTruthy();
   await fireEvent.press(screen.getByLabelText('Back to Home'));
   expect(onBack).toHaveBeenCalled();
 });
