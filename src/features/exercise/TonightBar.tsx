@@ -3,13 +3,14 @@ import Svg, { Path } from 'react-native-svg';
 import { GROUP_LABEL, type GroupId } from '../../builder';
 import { font } from '../../theme/font';
 import { tokens } from '../../theme/tokens';
-import { useMinutesSince } from '../home/TonightPill';
+import type { Span } from '../../store/log';
+import { useSessionMinutes } from '../home/TonightPill';
 
 /** One-line dock row: a Home icon button, a chip per group opened tonight (current one filled), and "N sets · M min". Scrolls sideways, never wraps. */
-export function TonightBar({ opened, current, sets, firstSetAt, onHome, onGroup }: {
-  opened: GroupId[]; current: GroupId; sets: number; firstSetAt: number | null; onHome(): void; onGroup(g: GroupId): void;
+export function TonightBar({ opened, current, sets, span, onHome, onGroup }: {
+  opened: GroupId[]; current: GroupId; sets: number; span: Span | null; onHome(): void; onGroup(g: GroupId): void;
 }) {
-  const minutes = useMinutesSince(firstSetAt);
+  const minutes = useSessionMinutes(span);
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
       <Pressable testID="chip-home" accessibilityRole="button" accessibilityLabel="Home" onPress={onHome} style={styles.home}>

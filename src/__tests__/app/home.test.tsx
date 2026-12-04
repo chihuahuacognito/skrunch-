@@ -114,9 +114,16 @@ test('the Stretch button opens Stretch', async () => {
   expect(await screen.findByTestId('screen-stretch')).toBeTruthy();
 });
 
+/** Stamps today's logged sets: the first `firstAgo` minutes ago, every other one `lastAgo` minutes ago. */
+const timeSets = async (firstAgo: number, lastAgo: number) => {
+  await db.runAsync('UPDATE logged_sets SET logged_at = ?', NOW.getTime() - lastAgo * 60_000);
+  await db.runAsync('UPDATE logged_sets SET logged_at = ? WHERE rowid = (SELECT MIN(rowid) FROM logged_sets)', NOW.getTime() - firstAgo * 60_000);
+};
+
 test('the Tonight pill appears after the first set, names the group, and reopens it', async () => {
   await saveSession(db, squat('2026-11-25', 6));
-  await saveTonight(db, { ...emptyTonight('2026-11-25'), lastGroup: 'quads', firstSetAt: NOW.getTime() - 34 * 60_000 });
+  await timeSets(34, 2);
+  await saveTonight(db, { ...emptyTonight('2026-11-25'), lastGroup: 'quads' });
   await open();
   const pill = within(await screen.findByTestId('tonight-pill'));
   expect(pill.getByText('Tonight · Quads')).toBeTruthy();
@@ -125,13 +132,22 @@ test('the Tonight pill appears after the first set, names the group, and reopens
   expect(await screen.findByTestId('screen-group-quads')).toBeTruthy();
 });
 
+test('once idle, the minutes stop at the last set', async () => {
+  await saveSession(db, squat('2026-11-25', 6));
+  await timeSets(90, 50);
+  await saveTonight(db, { ...emptyTonight('2026-11-25'), lastGroup: 'quads' });
+  await open();
+  expect(within(await screen.findByTestId('tonight-pill')).getByText('6 sets · 40 min')).toBeTruthy();
+});
+
 test('with sets but no muscle group tonight the pill only says Tonight and stays put', async () => {
   const walk: SessionLog = {
     date: '2026-11-25', focus: 'free', intervals: false,
     exercises: [{ exerciseId: ZONE2_ID, targetMin: 1, targetMax: 1, chip: null, plannedSets: 1, sets: [{ weight: 0, reps: null, seconds: 600 }] }],
   };
   await saveSession(db, walk);
-  await saveTonight(db, { ...emptyTonight('2026-11-25'), firstSetAt: NOW.getTime() - 60_000 });
+  await timeSets(1, 1);
+  await saveTonight(db, emptyTonight('2026-11-25'));
   await open();
   const pill = within(await screen.findByTestId('tonight-pill'));
   expect(pill.getByText('Tonight')).toBeTruthy();
@@ -162,7 +178,7 @@ test('a last action over 45 minutes ago stays on Home', async () => {
 
 test('after the 04:00 rollover the pill disappears', async () => {
   await saveSession(db, squat('2026-11-25', 6));
-  await saveTonight(db, { ...emptyTonight('2026-11-25'), firstSetAt: NOW.getTime() - 60_000 });
+  await saveTonight(db, emptyTonight('2026-11-25'));
   await open();
   expect(await screen.findByTestId('tonight-pill')).toBeTruthy();
   await act(async () => {

@@ -50,7 +50,7 @@ test('logNext writes a set and starts a 120 s rest; each tap logs the next set',
   expect(api.state.rest).toMatchObject({ exerciseId: 'Barbell_Squat', set: 1, of: 3, seconds: 120 });
   await act(() => api.logNext('Barbell_Squat', squatTarget, false));
   expect(await tonightSets('Barbell_Squat')).toHaveLength(2);
-  expect(api.state.firstSetAt).not.toBeNull();
+  await waitFor(() => expect(api.span).not.toBeNull());
   expect((await loadTonight(db, '2026-11-25')).rest).toMatchObject({ exerciseId: 'Barbell_Squat' });
 });
 

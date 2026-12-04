@@ -44,10 +44,10 @@ const v2 = (date: string) => ({
   lastGroup: 'quads', lastActionAt: 5, firstSetAt: 4,
 });
 
-test('a v2 state from today loads as v3 with rest, opened, lastRest and firstSetAt kept and cards/promoted gone', async () => {
+test('a v2 state from today loads as v3 with rest, opened and lastRest kept and cards/promoted/firstSetAt gone', async () => {
   const old = v2('2026-11-25');
   await db.runAsync("INSERT INTO active_workout (id, date, state) VALUES (1, '2026-11-25', ?)", JSON.stringify(old));
-  const { cards, promoted, ...kept } = old;
+  const { cards, promoted, firstSetAt, ...kept } = old;
   expect(await loadTonight(db, '2026-11-25')).toEqual({ ...kept, version: 3, plans: {} });
 });
 

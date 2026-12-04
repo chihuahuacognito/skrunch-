@@ -31,8 +31,12 @@ export async function loadTonight(db: SqlDb, today: string): Promise<TonightStat
   const row = await db.getFirstAsync<{ date: string; state: string }>('SELECT date, state FROM active_workout WHERE id = 1');
   if (!row) return emptyTonight(today);
   const s = parse(row.state);
-  // States saved before lastRest or plans existed read them as empty.
-  if (s && row.date === today && s.date === today) return { ...s, lastRest: s.lastRest ?? null, plans: s.plans ?? {} };
+  // States saved before lastRest or plans existed read them as empty; firstSetAt (dropped: minutes now come from the
+  // logged sets) is let go.
+  if (s && row.date === today && s.date === today) {
+    const { firstSetAt: _first, ...kept } = s as TonightState & { firstSetAt?: unknown };
+    return { ...kept, lastRest: s.lastRest ?? null, plans: s.plans ?? {} };
+  }
   await db.runAsync('DELETE FROM active_workout');
   return emptyTonight(today);
 }

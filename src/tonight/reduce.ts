@@ -1,7 +1,7 @@
 import type { TonightAction, TonightState } from './types';
 
 export function emptyTonight(date: string): TonightState {
-  return { version: 3, date, rest: null, lastRest: null, opened: [], lastGroup: null, lastActionAt: null, firstSetAt: null, plans: {} };
+  return { version: 3, date, rest: null, lastRest: null, opened: [], lastGroup: null, lastActionAt: null, plans: {} };
 }
 
 export function reduceTonight(s: TonightState, a: TonightAction): TonightState {
@@ -14,7 +14,7 @@ export function reduceTonight(s: TonightState, a: TonightAction): TonightState {
         lastActionAt: a.now,
       };
     case 'logged':
-      return { ...s, firstSetAt: s.firstSetAt ?? a.now, lastActionAt: a.now };
+      return { ...s, lastActionAt: a.now };
     case 'restStart':
       return {
         ...s,

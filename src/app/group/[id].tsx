@@ -62,7 +62,7 @@ function removedText(name: string, group: GroupId, sets: number): string {
 function Group({ group }: { group: GroupId }) {
   const router = useRouter();
   const api = useTonight();
-  const { input, state, today, history } = api;
+  const { input, state, span, today, history } = api;
   const label = GROUP_LABEL[group];
   const editor = useExerciseEditor();
   const [detail, setDetail] = useState<string | null>(null);
@@ -191,7 +191,7 @@ function Group({ group }: { group: GroupId }) {
           opened={state.opened}
           current={group}
           sets={summary.sets}
-          firstSetAt={state.firstSetAt}
+          span={span}
           onHome={home}
           onGroup={g => router.replace(`/group/${g}`)}
         />

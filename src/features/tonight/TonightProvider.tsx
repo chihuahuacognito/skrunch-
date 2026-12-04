@@ -13,7 +13,7 @@ import {
   addToLineup as storeAdd, loadLineups, removeEverywhere, removeFromLineup as storeRemove, restoreToLineup as storeRestore,
   seedLineup, type Lineups,
 } from '../../store/lineups';
-import { appendSet, deleteLogged, moveLogged, removeExercise, replaceSets, type LogMeta } from '../../store/log';
+import { appendSet, daySpan, deleteLogged, moveLogged, type Span, removeExercise, replaceSets, type LogMeta } from '../../store/log';
 import { loadTonight, saveTonight } from '../../store/tonight';
 import { emptyTonight, reduceTonight, restNotice, type Plan, type TonightAction, type TonightState } from '../../tonight';
 import { LIBRARY } from '../../ui/library';
@@ -62,6 +62,7 @@ export function TonightProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<TonightState>(() => emptyTonight(today));
   const [lineups, setLineups] = useState<Lineups>({});
   const [ready, setReady] = useState(false);
+  const [span, setSpan] = useState<Span | null>(null);
 
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -84,9 +85,10 @@ export function TonightProvider({ children }: { children: ReactNode }) {
     let live = true;
     setReady(false);
     void run(async () => {
-      const [h, s, l, p] = await Promise.all([loadHistory(db), loadTonight(db, today), loadLineups(db), loadPrefs(db)]);
+      const [h, s, l, p, t] = await Promise.all([loadHistory(db), loadTonight(db, today), loadLineups(db), loadPrefs(db), daySpan(db, today)]);
       if (!live) return;
       commitHistory(h);
+      setSpan(t);
       prefsRef.current = p;
       setPrefs(p);
       setState(s);
@@ -150,17 +152,23 @@ export function TonightProvider({ children }: { children: ReactNode }) {
   const targetRef = useRef(targetOf);
   targetRef.current = targetOf;
 
-  const reload = useCallback(async () => commitHistory(await loadHistory(db)), [db, commitHistory]);
+  // Tonight's first and last set times, read back after each write lands (the sets carry their times only there).
+  const refreshSpan = useCallback(async () => setSpan(await daySpan(db, today)), [db, today]);
+  const reload = useCallback(async () => {
+    commitHistory(await loadHistory(db));
+    await refreshSpan();
+  }, [db, commitHistory, refreshSpan]);
   // A background write: the screen already shows its result. If it fails (or the store refuses it), the screen
   // falls back to what the database holds.
   const write = useCallback((task: () => Promise<unknown>) => run(async () => {
     try {
       if ((await task()) === false) await reload();
+      else await refreshSpan();
     } catch (e) {
       console.warn('a tonight write failed', e);
       await reload();
     }
-  }), [run, reload]);
+  }), [run, reload, refreshSpan]);
   /** Tonight's sets of the exercise become `sets`, on screen now and in the database next. */
   const putSets = useCallback((id: string, sets: LoggedSet[], target: Target, intervals: boolean) => {
     commitHistory(withTonightSets(historyRef.current, today, id, sets, meta(target, intervals)));
@@ -331,10 +339,10 @@ export function TonightProvider({ children }: { children: ReactNode }) {
 
   // One object per change of what it holds, so screens and memoised cards skip renders nothing caused.
   const api = useMemo<TonightApi>(() => ({
-    ready, today, history, state, input, openGroup, lineupOf, addToLineup, removeFromLineup, restoreToLineup, candidatesFor, roleOf,
+    ready, today, history, state, span, input, openGroup, lineupOf, addToLineup, removeFromLineup, restoreToLineup, candidatesFor, roleOf,
     targetOf, logNext, complete, editSet, setPlan, undo, restPlus, restSkip, doneSets, claimReopen, setFeedback, moveDay, deleteDay,
   }), [
-    ready, today, history, state, input, openGroup, lineupOf, addToLineup, removeFromLineup, restoreToLineup, candidatesFor, roleOf,
+    ready, today, history, state, span, input, openGroup, lineupOf, addToLineup, removeFromLineup, restoreToLineup, candidatesFor, roleOf,
     targetOf, logNext, complete, editSet, setPlan, undo, restPlus, restSkip, doneSets, claimReopen, setFeedback, moveDay, deleteDay,
   ]);
   return <TonightContext.Provider value={api}>{children}</TonightContext.Provider>;

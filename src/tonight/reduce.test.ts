@@ -6,7 +6,7 @@ const open = (group: 'quads' | 'chest', now: number): TonightAction => ({ type: 
 
 test('the empty state', () => {
   expect(empty).toEqual({
-    version: 3, date: '2026-11-25', rest: null, lastRest: null, opened: [], lastGroup: null, lastActionAt: null, firstSetAt: null, plans: {},
+    version: 3, date: '2026-11-25', rest: null, lastRest: null, opened: [], lastGroup: null, lastActionAt: null, plans: {},
   });
 });
 
@@ -20,9 +20,8 @@ test('open records the group once and sets lastGroup', () => {
   expect(t.lastGroup).toBe('chest');
 });
 
-test('logged sets firstSetAt once and lastActionAt every time', () => {
+test('logged sets lastActionAt every time', () => {
   const s = reduceTonight(reduceTonight(empty, { type: 'logged', now: 10 }), { type: 'logged', now: 20 });
-  expect(s.firstSetAt).toBe(10);
   expect(s.lastActionAt).toBe(20);
 });
 

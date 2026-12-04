@@ -15,7 +15,6 @@ export interface TonightState {
   opened: GroupId[];
   lastGroup: GroupId | null;
   lastActionAt: number | null;
-  firstSetAt: number | null;
   /** Tonight's plan changes by exercise; they apply to the sets still to do. */
   plans: Record<string, Plan>;
 }

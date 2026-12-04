@@ -21,7 +21,7 @@ const REOPEN_MS = 45 * 60 * 1000;
 /** Home: the week in three bubbles, the body figure, the muscle tiles; tonight so far, Cardio and Stretch at the bottom. */
 export default function Home() {
   const router = useRouter();
-  const { ready, input, today, history, state, claimReopen } = useTonight();
+  const { ready, input, today, history, state, span, claimReopen } = useTonight();
   const status = useMemo(() => groupStatus(input), [input]);
   const totals = useMemo(() => weekTotals(status), [status]);
   const cardio = useMemo(() => cardioWeek(input), [input]);
@@ -54,7 +54,7 @@ export default function Home() {
         <MuscleTiles status={status} selected={selected} onOpen={open} />
         <View style={styles.bottom}>
           {tonight.sets > 0 ? (
-            <TonightPill group={pill.group} extra={pill.extra} sets={tonight.sets} firstSetAt={state.firstSetAt} onPress={open} />
+            <TonightPill group={pill.group} extra={pill.extra} sets={tonight.sets} span={span} onPress={open} />
           ) : null}
           <ActionButtons onCardio={() => router.push('/cardio')} onStretch={() => router.push('/stretch')} />
           <Text testID="app-version" style={styles.version}>{versionText()}</Text>
