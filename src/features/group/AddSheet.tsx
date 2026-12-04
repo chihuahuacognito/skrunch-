@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { GROUP_LABEL, type GroupId } from '../../builder';
 import { font } from '../../theme/font';
@@ -45,9 +45,16 @@ export function AddSheet({ visible, group, rows, onToggle, onWatch, onClose }: {
           accessibilityLabel="Search exercises"
           autoCorrect={false}
         />
-        <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
-          {shown.map(r => (
-            <View key={r.id} style={[styles.row, r.added && styles.rowOn]}>
+        {/* Virtualised: only the rows on screen are built, so the sheet slides in smoothly however long the list. */}
+        <FlatList
+          data={shown}
+          keyExtractor={r => r.id}
+          contentContainerStyle={styles.list}
+          keyboardShouldPersistTaps="handled"
+          initialNumToRender={10}
+          windowSize={7}
+          renderItem={({ item: r }) => (
+            <View style={[styles.row, r.added && styles.rowOn]}>
               <Pressable testID={`add-watch-${r.id}`} accessibilityRole="button" accessibilityLabel={`Watch ${r.name} demo`} onPress={() => onWatch(r.id)} style={styles.pic}>
                 <ExercisePhoto exerciseId={r.id} size={52} group={group} initial={r.name[0]} animate={false} />
                 <View style={styles.play}>
@@ -75,8 +82,8 @@ export function AddSheet({ visible, group, rows, onToggle, onWatch, onClose }: {
                 </View>
               </Pressable>
             </View>
-          ))}
-        </ScrollView>
+          )}
+        />
       </View>
     </Modal>
   );

@@ -1,15 +1,9 @@
-import { Outfit_400Regular } from '@expo-google-fonts/outfit/400Regular';
-import { Outfit_500Medium } from '@expo-google-fonts/outfit/500Medium';
-import { Outfit_600SemiBold } from '@expo-google-fonts/outfit/600SemiBold';
-import { Outfit_700Bold } from '@expo-google-fonts/outfit/700Bold';
-import { Outfit_800ExtraBold } from '@expo-google-fonts/outfit/800ExtraBold';
-
-/** The Outfit weights the app uses, by family name, for useFonts. */
-export const FONT_FAMILIES = { Outfit_400Regular, Outfit_500Medium, Outfit_600SemiBold, Outfit_700Bold, Outfit_800ExtraBold };
+// The Outfit weights are embedded in the APK by the expo-font config plugin (app.json), one family per file name, so
+// they are there from the first frame: nothing waits for a font to load.
 
 export type Weight = 400 | 500 | 600 | 700 | 800;
 
-const FAMILY: Record<Weight, keyof typeof FONT_FAMILIES> = {
+const FAMILY: Record<Weight, string> = {
   400: 'Outfit_400Regular', 500: 'Outfit_500Medium', 600: 'Outfit_600SemiBold', 700: 'Outfit_700Bold', 800: 'Outfit_800ExtraBold',
 };
 

@@ -30,11 +30,14 @@ test('history lists days newest first and expands a day', async () => {
   await saveSession(db, squat('2026-11-20', [8, 8, 7]));
   await saveSession(db, squat('2026-11-25', [6, 6, 6]));
   await renderApp({ history: HistoryScreen }, { db, initialUrl: '/history' });
-  const first = await screen.findByText('Wed 25 Nov · Quads · 3 sets');
-  expect(screen.getByText('Fri 20 Nov · Quads · 3 sets')).toBeTruthy();
-  expect(screen.queryByText('Barbell Squat · 60 kg × 6, 6, 6')).toBeNull();
+  const first = await screen.findByText('Wed 25 Nov · Quads');
+  expect(screen.getByText('Fri 20 Nov · Quads')).toBeTruthy();
+  expect(screen.queryByText('60 kg × 6, 6, 6')).toBeNull();
   await fireEvent.press(first);
-  expect(await screen.findByText('Barbell Squat · 60 kg × 6, 6, 6')).toBeTruthy();
+  expect(await screen.findByText('60 kg × 6, 6, 6')).toBeTruthy();
+  // An exercise opens its progress across days: 60 kg both times.
+  await fireEvent.press(screen.getByTestId('history-ex-Barbell_Squat'));
+  expect(await screen.findByTestId('progress-line')).toBeTruthy();
 });
 
 test('an empty history says so', async () => {
@@ -55,5 +58,6 @@ test('a day row shows its minutes from the first to the last set', async () => {
   await appendSet(db, '2026-11-25', 'Barbell_Squat', { weight: 60, reps: 6, seconds: null }, { plannedSets: 3, targetMin: 6, targetMax: 8, intervals: false }, 0, 1_000_000);
   await appendSet(db, '2026-11-25', 'Barbell_Squat', { weight: 60, reps: 6, seconds: null }, { plannedSets: 3, targetMin: 6, targetMax: 8, intervals: false }, 1, 1_000_000 + 34 * 60_000);
   await renderApp({ history: HistoryScreen }, { db, initialUrl: '/history' });
-  expect(await screen.findByText('Wed 25 Nov · Quads · 2 sets · 34 min')).toBeTruthy();
+  expect(await screen.findByText('Wed 25 Nov · Quads')).toBeTruthy();
+  expect(screen.getByText('2 sets · 34 min')).toBeTruthy();
 });

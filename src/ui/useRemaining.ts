@@ -16,9 +16,14 @@ export function useRemaining(endsAt: number | null, onEnd: () => void): number |
   useEffect(() => {
     if (endsAt === null) return;
     let ended = false;
+    let shown: number | null = null;
     const check = () => {
       const n = left(endsAt);
-      setSeen({ endsAt, n });
+      // Only a new whole second re-renders: polling 4 times a second must not redraw the rest row each time.
+      if (n !== shown) {
+        shown = n;
+        setSeen({ endsAt, n });
+      }
       if (n === 0 && !ended) {
         ended = true;
         clearInterval(id);

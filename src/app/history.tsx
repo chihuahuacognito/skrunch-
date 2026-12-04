@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -5,6 +6,8 @@ import { GROUP_LABEL, trainingDaysList, type LoggedSet } from '../builder';
 import { exportFileName, historyExport } from '../backup/export';
 import { saveToFolder } from '../backup/saveFile';
 import { setText } from '../features/exercise/text';
+import { progressOf } from '../features/history/progress';
+import { ProgressLine } from '../features/history/ProgressLine';
 import { useTonight } from '../features/tonight/useTonight';
 import { useDb } from '../store/DbContext';
 import { dayTimes } from '../store/log';
@@ -13,7 +16,7 @@ import { font } from '../theme/font';
 import { tokens } from '../theme/tokens';
 import { dayLabel } from '../ui/labels';
 import { LIBRARY } from '../ui/library';
-import { Panel } from '../ui/Panel';
+import { ScreenHeader } from '../ui/ScreenHeader';
 
 const NAMES = new Map(LIBRARY.map(e => [e.id, e.name]));
 
@@ -26,13 +29,18 @@ function setsLine(sets: LoggedSet[]): string {
   return `${setText(first)}, ${rest.map(s => s.reps).join(', ')}`;
 }
 
-/** Training days, newest first; tap a day for its exercises. The one-tap export lives here. Read-only. */
+/**
+ * Training days, newest first; tap a day for its exercises, and an exercise for its progress line. The one-tap
+ * export lives here. Read-only.
+ */
 export default function HistoryScreen() {
+  const router = useRouter();
   const db = useDb();
   const { ready, input, today, history } = useTonight();
   const times = useLoad(() => dayTimes(db), [db, history]);
   const days = useMemo(() => trainingDaysList(input), [input]);
   const [open, setOpen] = useState<string | null>(null);
+  const [chart, setChart] = useState<string | null>(null);
   const [exported, setExported] = useState<ExportState>({ kind: 'idle' });
 
   const exportHistory = async () => {
@@ -48,24 +56,44 @@ export default function HistoryScreen() {
   };
 
   if (!ready) return <View testID="screen-history" style={styles.root} />;
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
   return (
-    <SafeAreaView testID="screen-history" style={styles.root}>
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <Text style={styles.title}>History</Text>
+    <SafeAreaView testID="screen-history" style={styles.root} edges={['top', 'left', 'right', 'bottom']}>
+      <ScreenHeader title="History" sub={`${days.length} training ${days.length === 1 ? 'day' : 'days'}`} onBack={back} />
+      <ScrollView style={styles.list} contentContainerStyle={styles.scroll}>
         {days.length === 0 ? (
-          <Panel><Text style={styles.sub}>Nothing logged yet</Text></Panel>
+          <View style={styles.day}><Text style={styles.sub}>Nothing logged yet</Text></View>
         ) : days.map(d => {
           const groups = d.groups.map(g => GROUP_LABEL[g]).join(', ') || 'Cardio';
           const expanded = open === d.date;
           const t = times?.[d.date];
           const minutes = t ? Math.round((t.last - t.first) / 60_000) : 0;
           return (
-            <Panel key={d.date} onPress={() => setOpen(expanded ? null : d.date)} style={styles.day}>
-              <Text style={styles.dayText}>{`${dayLabel(d.date)} · ${groups} · ${d.sets} ${d.sets === 1 ? 'set' : 'sets'}${minutes > 0 ? ` · ${minutes} min` : ''}`}</Text>
-              {expanded ? d.exercises.map((x, i) => (
-                <Text key={`${x.exerciseId}-${i}`} style={styles.sub}>{`${NAMES.get(x.exerciseId) ?? x.exerciseId} · ${setsLine(x.sets)}`}</Text>
-              )) : null}
-            </Panel>
+            <View key={d.date} style={styles.day}>
+              <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setOpen(expanded ? null : d.date)} style={styles.dayHead}>
+                <Text style={styles.dayText}>{`${dayLabel(d.date)} · ${groups}`}</Text>
+                <Text style={styles.sub}>{`${d.sets} ${d.sets === 1 ? 'set' : 'sets'}${minutes > 0 ? ` · ${minutes} min` : ''}`}</Text>
+              </Pressable>
+              {expanded ? d.exercises.map((x, i) => {
+                const key = `${d.date}-${x.exerciseId}`;
+                const progress = chart === key ? progressOf(history, x.exerciseId) : null;
+                return (
+                  <View key={`${x.exerciseId}-${i}`}>
+                    <Pressable
+                      testID={`history-ex-${x.exerciseId}`}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${NAMES.get(x.exerciseId) ?? x.exerciseId}, show progress`}
+                      onPress={() => setChart(chart === key ? null : key)}
+                      style={styles.exRow}
+                    >
+                      <Text style={styles.exName} numberOfLines={1}>{NAMES.get(x.exerciseId) ?? x.exerciseId}</Text>
+                      <Text style={styles.sub}>{setsLine(x.sets)}</Text>
+                    </Pressable>
+                    {progress ? <ProgressLine progress={progress} /> : null}
+                  </View>
+                );
+              }) : null}
+            </View>
           );
         })}
       </ScrollView>
@@ -87,14 +115,17 @@ export default function HistoryScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: tokens.color.bg },
-  scroll: { padding: tokens.space.md, gap: tokens.space.sm, paddingBottom: tokens.space.xl },
-  title: { color: tokens.color.on, fontSize: tokens.font.size.title, ...font(500), marginLeft: 4, marginBottom: tokens.space.sm },
-  day: { gap: tokens.space.sm, paddingHorizontal: tokens.space.lg, minHeight: 52, justifyContent: 'center' },
-  dayText: { color: tokens.color.on, fontSize: tokens.font.size.body, ...font(500) },
-  sub: { color: tokens.color.onv, ...font(400), fontSize: 14 },
-  footer: { padding: tokens.space.md, gap: tokens.space.sm },
-  status: { color: tokens.color.onv, ...font(400), fontSize: tokens.font.size.sub, textAlign: 'center' },
-  export: { minHeight: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: tokens.color.pri },
+  list: { flex: 1 },
+  scroll: { paddingTop: 2, paddingHorizontal: tokens.space.md, paddingBottom: tokens.space.lg, gap: tokens.space.sm },
+  day: { backgroundColor: tokens.color.sc, borderRadius: tokens.radius.tile, paddingHorizontal: 14, paddingVertical: 4 },
+  dayHead: { minHeight: 48, justifyContent: 'center', gap: 1, paddingVertical: 6 },
+  dayText: { color: tokens.color.on, fontSize: tokens.type.body, ...font(600) },
+  exRow: { minHeight: 40, justifyContent: 'center', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: tokens.color.olv, paddingVertical: 4 },
+  exName: { color: tokens.color.on, fontSize: tokens.type.sub, ...font(500) },
+  sub: { color: tokens.color.onv, fontSize: tokens.type.sub, ...font(400) },
+  footer: { paddingHorizontal: tokens.space.md, paddingTop: tokens.space.sm, paddingBottom: tokens.space.md, gap: tokens.space.sm },
+  status: { color: tokens.color.onv, fontSize: tokens.type.sub, ...font(400), textAlign: 'center' },
+  export: { minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: tokens.color.pri },
   busy: { opacity: 0.4 },
-  exportText: { color: tokens.color.pri, fontSize: tokens.font.size.body, ...font(500) },
+  exportText: { color: tokens.color.pri, fontSize: tokens.type.body, ...font(600) },
 });
