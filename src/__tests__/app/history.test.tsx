@@ -61,3 +61,30 @@ test('a day row shows its minutes from the first to the last set', async () => {
   expect(await screen.findByText('Wed 25 Nov · Quads')).toBeTruthy();
   expect(screen.getByText('2 sets · 34 min')).toBeTruthy();
 });
+
+test('a whole day moves to the day before, merging into nothing there', async () => {
+  await saveSession(db, squat('2026-11-25', [6, 6, 6]));
+  await renderApp({ history: HistoryScreen }, { db, initialUrl: '/history' });
+  await fireEvent.press(await screen.findByText('Wed 25 Nov · Quads'));
+  await fireEvent.press(await screen.findByTestId('move-day-2026-11-25'));
+  expect(screen.getByTestId('move-date')).toHaveTextContent('Today');
+  await fireEvent.press(screen.getByLabelText('Day before'));
+  expect(screen.getByTestId('move-date')).toHaveTextContent('Yesterday');
+  await fireEvent.press(screen.getByText('Move'));
+  await flush();
+  expect(await screen.findByText('Tue 24 Nov · Quads')).toBeTruthy();
+  expect(screen.queryByText('Wed 25 Nov · Quads')).toBeNull();
+});
+
+test('holding an exercise deletes it after a second tap', async () => {
+  await saveSession(db, squat('2026-11-20', [8, 8, 7]));
+  await renderApp({ history: HistoryScreen }, { db, initialUrl: '/history' });
+  await fireEvent.press(await screen.findByText('Fri 20 Nov · Quads'));
+  await fireEvent(await screen.findByTestId('history-ex-Barbell_Squat'), 'longPress');
+  expect(screen.getByLabelText('Day after')).toBeEnabled();
+  await fireEvent.press(screen.getByText('Delete from this day'));
+  expect(screen.getByText('Fri 20 Nov · Quads')).toBeTruthy();
+  await fireEvent.press(screen.getByText('Tap again to delete'));
+  await flush();
+  expect(await screen.findByText('Nothing logged yet')).toBeTruthy();
+});

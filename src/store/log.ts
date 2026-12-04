@@ -111,3 +111,65 @@ export async function dayTimes(db: SqlDb): Promise<Record<string, { first: numbe
   );
   return Object.fromEntries(rows.map(r => [r.date, { first: r.first, last: r.last }]));
 }
+
+/** Every logged-exercise row of the exercise (or of every exercise, when null) on the date, in any session there. */
+async function rowsOn(tx: SqlDb, date: string, exerciseId: string | null) {
+  return tx.getAllAsync<{ id: number; session_id: number; exercise_id: string }>(
+    'SELECT x.id, x.session_id, x.exercise_id FROM logged_exercises x JOIN sessions d ON d.id = x.session_id ' +
+    'WHERE d.date = ? AND (? IS NULL OR x.exercise_id = ?) ORDER BY d.id, x.position',
+    date, exerciseId, exerciseId,
+  );
+}
+
+async function dropEmptySessions(tx: SqlDb, ids: Iterable<number>): Promise<void> {
+  for (const id of new Set(ids)) {
+    const left = await tx.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM logged_exercises WHERE session_id = ?', id);
+    if ((left?.n ?? 0) === 0) await tx.runAsync('DELETE FROM sessions WHERE id = ?', id);
+  }
+}
+
+/**
+ * Moves what was logged on `from` to `to`: one exercise, or the whole day when `exerciseId` is null. It joins the
+ * target day's session; an exercise already logged there gets the moved sets after its own. Sets keep their times.
+ */
+export async function moveLogged(db: SqlDb, from: string, to: string, exerciseId: string | null): Promise<void> {
+  if (from === to) return;
+  await inTransaction(db, async tx => {
+    const rows = await rowsOn(tx, from, exerciseId);
+    if (rows.length === 0) return;
+    const intervals = await tx.getFirstAsync<{ n: number }>(
+      'SELECT MAX(intervals) AS n FROM sessions WHERE id IN (' + rows.map(() => '?').join(',') + ')',
+      ...rows.map(r => r.session_id),
+    );
+    const target = await daySession(tx, to, (intervals?.n ?? 0) === 1);
+    for (const r of rows) {
+      const there = await tx.getFirstAsync<{ id: number }>(
+        'SELECT id FROM logged_exercises WHERE session_id = ? AND exercise_id = ? AND id <> ?', target, r.exercise_id, r.id,
+      );
+      if (there) {
+        const n = await tx.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM logged_sets WHERE logged_exercise_id = ?', there.id);
+        await tx.runAsync(
+          'UPDATE logged_sets SET logged_exercise_id = ?, position = position + ? WHERE logged_exercise_id = ?',
+          there.id, n?.n ?? 0, r.id,
+        );
+        await tx.runAsync('DELETE FROM logged_exercises WHERE id = ?', r.id);
+      } else {
+        const pos = await tx.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM logged_exercises WHERE session_id = ?', target);
+        await tx.runAsync('UPDATE logged_exercises SET session_id = ?, position = ? WHERE id = ?', target, pos?.n ?? 0, r.id);
+      }
+    }
+    await dropEmptySessions(tx, rows.map(r => r.session_id));
+  });
+}
+
+/** Deletes everything logged for the exercise on the date, in any session there. */
+export async function deleteLogged(db: SqlDb, date: string, exerciseId: string): Promise<void> {
+  await inTransaction(db, async tx => {
+    const rows = await rowsOn(tx, date, exerciseId);
+    for (const r of rows) {
+      await tx.runAsync('DELETE FROM logged_sets WHERE logged_exercise_id = ?', r.id);
+      await tx.runAsync('DELETE FROM logged_exercises WHERE id = ?', r.id);
+    }
+    await dropEmptySessions(tx, rows.map(r => r.session_id));
+  });
+}

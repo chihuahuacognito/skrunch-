@@ -40,6 +40,10 @@ export interface TonightApi {
   doneSets(exerciseId: string): LoggedSet[];
   /** True once per app launch: Home uses it to reopen the last group only on launch. */
   claimReopen(): boolean;
+  /** Moves one exercise (or the whole day, when null) logged on `from` to `to`; same-day logs merge. */
+  moveDay(from: string, to: string, exerciseId: string | null): Promise<void>;
+  /** Deletes the exercise's logs on the date. */
+  deleteDay(date: string, exerciseId: string): Promise<void>;
   /** Saves More / Less / Never (null clears) and reloads history, so picks follow at once. Never also empties it from every list. */
   setFeedback(exerciseId: string, value: Feedback | null): Promise<void>;
 }

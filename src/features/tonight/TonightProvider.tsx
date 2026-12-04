@@ -13,7 +13,7 @@ import {
   addToLineup as storeAdd, loadLineups, removeEverywhere, removeFromLineup as storeRemove, restoreToLineup as storeRestore,
   seedLineup, type Lineups,
 } from '../../store/lineups';
-import { appendSet, removeExercise, replaceSets, type LogMeta } from '../../store/log';
+import { appendSet, deleteLogged, moveLogged, removeExercise, replaceSets, type LogMeta } from '../../store/log';
 import { loadTonight, saveTonight } from '../../store/tonight';
 import { emptyTonight, reduceTonight, restNotice, type Plan, type TonightAction, type TonightState } from '../../tonight';
 import { LIBRARY } from '../../ui/library';
@@ -175,6 +175,16 @@ export function TonightProvider({ children }: { children: ReactNode }) {
     await reload();
   }), [db, run, reload, commitLineups]);
 
+  // Past days: changed in the database first, then history reloads (rare, so no optimistic copy).
+  const moveDay = useCallback((from: string, to: string, exerciseId: string | null) => run(async () => {
+    await moveLogged(db, from, to, exerciseId);
+    await reload();
+  }), [db, run, reload]);
+  const deleteDay = useCallback((date: string, exerciseId: string) => run(async () => {
+    await deleteLogged(db, date, exerciseId);
+    await reload();
+  }), [db, run, reload]);
+
   const logNext = useCallback((id: string, target: Target, intervals: boolean) => {
     const done = tonightSets(historyRef.current, today, id);
     const index = done.length;
@@ -322,10 +332,10 @@ export function TonightProvider({ children }: { children: ReactNode }) {
   // One object per change of what it holds, so screens and memoised cards skip renders nothing caused.
   const api = useMemo<TonightApi>(() => ({
     ready, today, history, state, input, openGroup, lineupOf, addToLineup, removeFromLineup, restoreToLineup, candidatesFor, roleOf,
-    targetOf, logNext, complete, editSet, setPlan, undo, restPlus, restSkip, doneSets, claimReopen, setFeedback,
+    targetOf, logNext, complete, editSet, setPlan, undo, restPlus, restSkip, doneSets, claimReopen, setFeedback, moveDay, deleteDay,
   }), [
     ready, today, history, state, input, openGroup, lineupOf, addToLineup, removeFromLineup, restoreToLineup, candidatesFor, roleOf,
-    targetOf, logNext, complete, editSet, setPlan, undo, restPlus, restSkip, doneSets, claimReopen, setFeedback,
+    targetOf, logNext, complete, editSet, setPlan, undo, restPlus, restSkip, doneSets, claimReopen, setFeedback, moveDay, deleteDay,
   ]);
   return <TonightContext.Provider value={api}>{children}</TonightContext.Provider>;
 }

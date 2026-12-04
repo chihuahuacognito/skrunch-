@@ -1,6 +1,6 @@
 import type { LoggedSet } from '../builder';
-import { loadHistory } from './history';
-import { appendSet, dayTimes, removeExercise, replaceSets, type LogMeta } from './log';
+import { loadHistory, saveSession } from './history';
+import { appendSet, dayTimes, deleteLogged, moveLogged, removeExercise, replaceSets, type LogMeta } from './log';
 import { migrate } from './schema';
 import type { SqlDb } from './sql';
 import { nodeDb } from './test-utils/nodeDb';
@@ -83,5 +83,55 @@ test('sets carry the time they were logged; dayTimes gives each day its first an
   expect(await dayTimes(db)).toEqual({
     [D]: { first: 1_000_000, last: 1_000_000 + 34 * 60_000 },
     '2026-11-24': { first: 5_000, last: 5_000 },
+  });
+});
+
+describe('moving and deleting past logs', () => {
+  const Y = '2026-11-24';
+  const lunge: LoggedSet = { weight: 12, reps: 10, seconds: null };
+
+  test('moves one exercise to an empty day and drops the emptied session', async () => {
+    await appendSet(db, D, 'Barbell_Squat', set60x6, meta, 0);
+    await moveLogged(db, D, Y, 'Barbell_Squat');
+    const h = await loadHistory(db);
+    expect(h.sessions.map(s => s.date)).toEqual([Y]);
+    expect(h.sessions[0].exercises[0].sets).toEqual([set60x6]);
+  });
+
+  test('moves a whole day, keeping the rest of the source day when moving one exercise', async () => {
+    await appendSet(db, D, 'Barbell_Squat', set60x6, meta, 0);
+    await appendSet(db, D, 'Dumbbell_Lunges', lunge, meta, 0);
+    await moveLogged(db, D, Y, 'Dumbbell_Lunges');
+    let h = await loadHistory(db);
+    expect(h.sessions.map(s => [s.date, s.exercises.map(x => x.exerciseId)])).toEqual([[Y, ['Dumbbell_Lunges']], [D, ['Barbell_Squat']]]);
+    await moveLogged(db, D, Y, null);
+    h = await loadHistory(db);
+    expect(h.sessions.map(s => [s.date, s.exercises.map(x => x.exerciseId)])).toEqual([[Y, ['Dumbbell_Lunges', 'Barbell_Squat']]]);
+  });
+
+  test('an exercise already on the target day gets the moved sets after its own', async () => {
+    await appendSet(db, Y, 'Barbell_Squat', set60x6, meta, 0);
+    await appendSet(db, D, 'Barbell_Squat', { weight: 65, reps: 5, seconds: null }, meta, 0);
+    await moveLogged(db, D, Y, 'Barbell_Squat');
+    const h = await loadHistory(db);
+    expect(h.sessions).toHaveLength(1);
+    expect(h.sessions[0].exercises[0].sets.map(s => s.weight)).toEqual([60, 65]);
+    // Tonight's logging on the moved-from day starts fresh.
+    expect(await appendSet(db, D, 'Barbell_Squat', set60x6, meta, 0)).toBe(true);
+  });
+
+  test('old focus sessions move too', async () => {
+    await saveSession(db, { date: D, focus: 'lower', intervals: false, exercises: [{ exerciseId: 'Barbell_Squat', targetMin: 6, targetMax: 8, chip: null, plannedSets: 3, sets: [set60x6] }] });
+    await moveLogged(db, D, Y, null);
+    expect((await loadHistory(db)).sessions.map(s => [s.date, s.focus])).toEqual([[Y, 'free']]);
+  });
+
+  test('deleteLogged removes the exercise and an emptied day', async () => {
+    await appendSet(db, D, 'Barbell_Squat', set60x6, meta, 0);
+    await appendSet(db, D, 'Dumbbell_Lunges', lunge, meta, 0);
+    await deleteLogged(db, D, 'Barbell_Squat');
+    expect((await loadHistory(db)).sessions[0].exercises.map(x => x.exerciseId)).toEqual(['Dumbbell_Lunges']);
+    await deleteLogged(db, D, 'Dumbbell_Lunges');
+    expect((await loadHistory(db)).sessions).toEqual([]);
   });
 });

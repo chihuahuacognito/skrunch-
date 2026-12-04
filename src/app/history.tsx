@@ -6,6 +6,7 @@ import { GROUP_LABEL, trainingDaysList, type LoggedSet } from '../builder';
 import { exportFileName, historyExport } from '../backup/export';
 import { saveToFolder } from '../backup/saveFile';
 import { setText } from '../features/exercise/text';
+import { MoveSheet, type MoveTarget } from '../features/history/MoveSheet';
 import { progressOf } from '../features/history/progress';
 import { ProgressLine } from '../features/history/ProgressLine';
 import { useTonight } from '../features/tonight/useTonight';
@@ -30,17 +31,18 @@ function setsLine(sets: LoggedSet[]): string {
 }
 
 /**
- * Training days, newest first; tap a day for its exercises, and an exercise for its progress line. The one-tap
- * export lives here. Read-only.
+ * Training days, newest first; tap a day for its exercises, and an exercise for its progress line. Hold an exercise,
+ * or use Change date, to move a log to another day or delete it. The one-tap export lives here.
  */
 export default function HistoryScreen() {
   const router = useRouter();
   const db = useDb();
-  const { ready, input, today, history } = useTonight();
+  const { ready, input, today, history, moveDay, deleteDay } = useTonight();
   const times = useLoad(() => dayTimes(db), [db, history]);
   const days = useMemo(() => trainingDaysList(input), [input]);
   const [open, setOpen] = useState<string | null>(null);
   const [chart, setChart] = useState<string | null>(null);
+  const [editing, setEditing] = useState<MoveTarget | null>(null);
   const [exported, setExported] = useState<ExportState>({ kind: 'idle' });
 
   const exportHistory = async () => {
@@ -53,6 +55,20 @@ export default function HistoryScreen() {
       console.warn('export failed', e);
       setExported({ kind: 'failed' });
     }
+  };
+
+  const move = (to: string) => {
+    if (!editing) return;
+    void moveDay(editing.date, to, editing.exerciseId);
+    setOpen(to);
+    setChart(null);
+    setEditing(null);
+  };
+  const remove = () => {
+    if (!editing?.exerciseId) return;
+    void deleteDay(editing.date, editing.exerciseId);
+    setChart(null);
+    setEditing(null);
   };
 
   if (!ready) return <View testID="screen-history" style={styles.root} />;
@@ -77,26 +93,43 @@ export default function HistoryScreen() {
               {expanded ? d.exercises.map((x, i) => {
                 const key = `${d.date}-${x.exerciseId}`;
                 const progress = chart === key ? progressOf(history, x.exerciseId) : null;
+                const name = NAMES.get(x.exerciseId) ?? x.exerciseId;
                 return (
                   <View key={`${x.exerciseId}-${i}`}>
                     <Pressable
                       testID={`history-ex-${x.exerciseId}`}
                       accessibilityRole="button"
-                      accessibilityLabel={`${NAMES.get(x.exerciseId) ?? x.exerciseId}, show progress`}
+                      accessibilityLabel={`${name}, show progress`}
+                      accessibilityHint="Hold to move it to another day or delete it"
                       onPress={() => setChart(chart === key ? null : key)}
+                      onLongPress={() => setEditing({ date: d.date, exerciseId: x.exerciseId, name })}
                       style={styles.exRow}
                     >
-                      <Text style={styles.exName} numberOfLines={1}>{NAMES.get(x.exerciseId) ?? x.exerciseId}</Text>
+                      <Text style={styles.exName} numberOfLines={1}>{name}</Text>
                       <Text style={styles.sub}>{setsLine(x.sets)}</Text>
                     </Pressable>
                     {progress ? <ProgressLine progress={progress} /> : null}
                   </View>
                 );
               }) : null}
+              {expanded ? (
+                <View style={styles.dayFoot}>
+                  <Text style={styles.hint}>Hold an exercise to move or delete it</Text>
+                  <Pressable
+                    testID={`move-day-${d.date}`}
+                    accessibilityRole="button"
+                    onPress={() => setEditing({ date: d.date, exerciseId: null, name: `Everything on ${dayLabel(d.date)}` })}
+                    style={styles.dayAction}
+                  >
+                    <Text style={styles.dayActionText}>Change date</Text>
+                  </Pressable>
+                </View>
+              ) : null}
             </View>
           );
         })}
       </ScrollView>
+      <MoveSheet target={editing} today={today} onMove={move} onDelete={remove} onClose={() => setEditing(null)} />
       <View style={styles.footer}>
         {exported.kind === 'saved' ? <Text style={styles.status}>{`Saved ${exported.name}`}</Text> : null}
         {exported.kind === 'failed' ? <Text style={styles.status}>Export failed. Try again.</Text> : null}
@@ -123,6 +156,13 @@ const styles = StyleSheet.create({
   exRow: { minHeight: 40, justifyContent: 'center', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: tokens.color.olv, paddingVertical: 4 },
   exName: { color: tokens.color.on, fontSize: tokens.type.sub, ...font(500) },
   sub: { color: tokens.color.onv, fontSize: tokens.type.sub, ...font(400) },
+  dayFoot: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: tokens.space.sm,
+    borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: tokens.color.olv, paddingVertical: 2,
+  },
+  hint: { flex: 1, color: tokens.color.onv, fontSize: tokens.type.sub, ...font(400), opacity: 0.8 },
+  dayAction: { minHeight: 44, justifyContent: 'center', paddingHorizontal: tokens.space.sm },
+  dayActionText: { color: tokens.color.pri, fontSize: tokens.type.sub, ...font(600) },
   footer: { paddingHorizontal: tokens.space.md, paddingTop: tokens.space.sm, paddingBottom: tokens.space.md, gap: tokens.space.sm },
   status: { color: tokens.color.onv, fontSize: tokens.type.sub, ...font(400), textAlign: 'center' },
   export: { minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: tokens.color.pri },
