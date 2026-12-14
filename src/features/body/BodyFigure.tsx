@@ -1,4 +1,4 @@
-import Svg, { Defs, Ellipse, FeGaussianBlur, FeMerge, FeMergeNode, Filter, Path, Rect } from 'react-native-svg';
+import Svg, { Ellipse, Path, Rect } from 'react-native-svg';
 import type { GroupId, GroupStatus } from '../../builder';
 import { tokens } from '../../theme/tokens';
 import { FEET, HANDS, HEAD, NECK, REGIONS, SILHOUETTE, VIEW_H, VIEW_W, type Side } from './anatomy';
@@ -22,13 +22,13 @@ function indexed(side: Side): Indexed[] {
 }
 
 /**
- * One side of the anatomical figure (Soft spec, Body figure). Fill colour = recency, fill opacity = volume, a glow
- * under every muscle, the selected group outlined in the accent. Each region is its own tap target; small ones get
+ * One side of the anatomical figure. Fill colour = recency (Darkroom palette, flat, no glow), the selected group
+ * outlined. Each region is its own tap target; small ones get
  * a 44 x 44 dp margin underneath.
  *
  * Nothing here animates, on purpose: on Android react-native-svg redraws the whole figure in software on the UI
- * thread for every frame of any animation inside it, and each glowing group allocates a full-size bitmap and a new
- * blur per redraw. The Soft spec's marching outline and bounce stalled scrolling and swipes on Home (2026-12-03).
+ * thread for every frame of any animation inside it. The Soft spec's marching outline and bounce stalled scrolling and
+ * swipes on Home (2026-12-03).
  * Drawn once, the figure is cached as a bitmap and costs nothing while still.
  */
 export function Figure({ side, status, selected, onSelect }: {
@@ -37,19 +37,9 @@ export function Figure({ side, status, selected, onSelect }: {
   const regions = indexed(side);
   const groups = [...new Set(regions.map(r => r.group))];
   const hit = MIN_HIT_DP / SCALE;
-  const glow = `glow-${side}`;
   return (
     // Fills its panel (166 x 240 inside the spec's 172 x 248); the viewBox keeps the body's shape at any width.
     <Svg width="100%" height="100%" viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}>
-      <Defs>
-        <Filter id={glow} x="-30%" y="-30%" width="160%" height="160%">
-          <FeGaussianBlur in="SourceGraphic" stdDeviation={3.5} result="blur" />
-          <FeMerge>
-            <FeMergeNode in="blur" />
-            <FeMergeNode in="SourceGraphic" />
-          </FeMerge>
-        </Filter>
-      </Defs>
       <Path d={SILHOUETTE} fill={tokens.color.silhouette} stroke={tokens.color.silhouette} strokeWidth={8} strokeLinejoin="round" />
       <Path d={NECK[side]} fill={tokens.color.silhouette} />
       {[HEAD, ...HANDS, ...FEET].map((e, i) => <Ellipse key={i} {...e} fill={tokens.color.silhouette} />)}
@@ -61,7 +51,6 @@ export function Figure({ side, status, selected, onSelect }: {
           regions={regions.filter(r => r.group === g)}
           status={status[g]}
           selected={selected === g}
-          glow={glow}
         />
       ))}
       {/* Enlarged margins for small regions sit underneath, so they only catch taps beside a region. */}

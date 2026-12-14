@@ -1,11 +1,10 @@
-import { Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { GROUP_LABEL, type GroupId, type GroupStatus, type Recency } from '../../builder';
 import { font } from '../../theme/font';
 import { tokens } from '../../theme/tokens';
 import { setsText } from '../../ui/labels';
 import { StateIcon } from '../../ui/StateIcon';
 import { pct, tileNote, tileOrder } from './derive';
-import { Ring } from './Ring';
 
 const TILE_COLOR: Record<Recency, { bg: string; on: string }> = {
   just: { bg: tokens.color.justC, on: tokens.color.onJustC },
@@ -13,14 +12,6 @@ const TILE_COLOR: Record<Recency, { bg: string; on: string }> = {
   rested: { bg: tokens.color.restC, on: tokens.color.onRestC },
   never: { bg: tokens.color.neverC, on: tokens.color.onNeverC },
 };
-
-// Corner radii cycle by position so the grid feels playful (Soft spec, Muscle tiles).
-const BIG = 28, SMALL = 10;
-const CORNERS: ViewStyle[] = [
-  { borderTopLeftRadius: BIG, borderTopRightRadius: BIG, borderBottomRightRadius: BIG, borderBottomLeftRadius: SMALL },
-  { borderTopLeftRadius: BIG, borderTopRightRadius: BIG, borderBottomRightRadius: BIG, borderBottomLeftRadius: BIG },
-  { borderTopLeftRadius: SMALL, borderTopRightRadius: BIG, borderBottomRightRadius: BIG, borderBottomLeftRadius: BIG },
-];
 
 /** The 3 x 3 muscle tiles, furthest behind first and Calves last. Each opens its group. */
 export function MuscleTiles({ status, selected, onOpen }: {
@@ -32,51 +23,63 @@ export function MuscleTiles({ status, selected, onOpen }: {
     <View style={styles.grid}>
       {rows.map((row, r) => (
         <View key={r} style={styles.row}>
-          {row.map((g, i) => <Tile key={g} group={g} s={status[g]} corners={CORNERS[i]} selected={selected === g} onOpen={onOpen} />)}
+          {row.map(g => <Tile key={g} group={g} s={status[g]} selected={selected === g} onOpen={onOpen} />)}
         </View>
       ))}
     </View>
   );
 }
 
-function Tile({ group, s, corners, selected, onOpen }: {
-  group: GroupId; s: GroupStatus; corners: ViewStyle; selected: boolean; onOpen(g: GroupId): void;
+/**
+ * One tile: the name on its own line, sets against target with the state mark, a short note, and a progress bar
+ * along the bottom edge. Every line fits a third of a 360 dp screen in the mono face ("Hamstrings" and
+ * "+0.5 over · 1d" are the longest), and every tile has the same corners so the grid reads as one even block.
+ */
+function Tile({ group, s, selected, onOpen }: {
+  group: GroupId; s: GroupStatus; selected: boolean; onOpen(g: GroupId): void;
 }) {
   const { bg, on } = TILE_COLOR[s.recency];
   const note = tileNote(group, s);
   const name = GROUP_LABEL[group];
+  const fill = `${Math.min(1, pct(s)) * 100}%` as const;
   return (
     <Pressable
       testID={`group-card-${group}`}
       accessibilityRole="button"
       accessibilityLabel={`${name}, ${note}, ${setsText(s.sets)} of ${s.target} sets`}
       onPress={() => onOpen(group)}
-      style={({ pressed }) => [styles.tile, corners, { backgroundColor: bg }, selected && styles.selected, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.tile, { backgroundColor: bg }, selected && styles.selected, pressed && styles.pressed]}
     >
-      <View style={styles.head}>
-        <Text style={[styles.name, { color: on }]} numberOfLines={1}>{name}</Text>
+      <Text style={[styles.name, { color: on }]} numberOfLines={1}>{name}</Text>
+      <View style={styles.count}>
+        <Text style={[styles.sets, { color: on }]} numberOfLines={1}>
+          {setsText(s.sets)}
+          <Text style={styles.target}>{`/${s.target}`}</Text>
+        </Text>
         <StateIcon recency={s.recency} color={on} />
       </View>
-      <View style={styles.count}>
-        <Ring size={30} radius={14} stroke={6} fraction={pct(s)} color={on} track={tokens.color.track} />
-        <Text style={[styles.sets, { color: on }]}>{setsText(s.sets)}</Text>
-        <Text style={[styles.target, { color: on }]}>{`/${s.target}`}</Text>
-      </View>
       <Text style={[styles.note, { color: on }]} numberOfLines={1}>{note}</Text>
+      <View style={styles.track}>
+        <View testID="tile-bar" style={[styles.bar, { width: fill, backgroundColor: on }]} />
+      </View>
     </Pressable>
   );
 }
 
+const PAD = 10;
+
 const styles = StyleSheet.create({
   grid: { gap: tokens.space.sm },
   row: { flexDirection: 'row', gap: tokens.space.sm },
-  tile: { flex: 1, minHeight: 78, paddingVertical: 8, paddingHorizontal: 12, gap: 4 },
-  selected: { outlineWidth: 3, outlineOffset: 2, outlineColor: tokens.color.pri, outlineStyle: 'solid' },
+  // overflow hidden clips the bar to the rounded corners.
+  tile: { flex: 1, borderRadius: tokens.radius.tile, paddingTop: PAD, paddingHorizontal: PAD, overflow: 'hidden' },
+  selected: { outlineWidth: 3, outlineOffset: 2, outlineColor: tokens.color.on, outlineStyle: 'solid' },
   pressed: { opacity: 0.85 },
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4 },
-  name: { flexShrink: 1, ...font(700), fontSize: 15 },
-  count: { flexDirection: 'row', alignItems: 'center' },
-  sets: { marginLeft: 6, ...font(800), fontSize: 19, fontVariant: ['tabular-nums'] },
-  target: { ...font(600), fontSize: 13, opacity: 0.75, fontVariant: ['tabular-nums'] },
-  note: { ...font(400), fontSize: 12, opacity: 0.85 },
+  name: { ...font(700), fontSize: 13 },
+  count: { marginTop: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4 },
+  sets: { flexShrink: 1, ...font(700), fontSize: 22, lineHeight: 26, letterSpacing: -0.8, fontVariant: ['tabular-nums'] },
+  target: { ...font(500), fontSize: 13, letterSpacing: 0, opacity: 0.7 },
+  note: { marginTop: 2, ...font(500), fontSize: 11, opacity: 0.85 },
+  track: { height: 4, marginTop: 8, marginHorizontal: -PAD, backgroundColor: tokens.color.track },
+  bar: { height: '100%' },
 });

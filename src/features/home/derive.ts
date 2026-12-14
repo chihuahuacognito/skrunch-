@@ -15,22 +15,22 @@ export function tileOrder(status: Record<GroupId, GroupStatus>): GroupId[] {
   return [...rest.sort((a, b) => pct(status[a]) - pct(status[b])), 'calves'];
 }
 
-/** 'today', 'yesterday', '5 days ago', 'never'. */
-export function daysText(daysSince: number | null): string {
-  if (daysSince === null) return 'never';
-  if (daysSince === 0) return 'today';
-  if (daysSince === 1) return 'yesterday';
-  return `${daysSince} days ago`;
+/** 'Today', '3d' or 'Never': the shortest time words, for the tile note. */
+function shortAgo(daysSince: number | null): string {
+  if (daysSince === null) return 'Never';
+  return daysSince === 0 ? 'Today' : `${daysSince}d`;
 }
 
-const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-
-/** A tile's third row: behind, then over target, then the plain time. Untrained Calves are low priority. */
+/**
+ * A tile's third row, short enough for a third of the screen in a mono face: behind, then over target, then the
+ * plain time. Never-trained groups just say Never; untrained Calves are optional.
+ */
 export function tileNote(g: GroupId, s: GroupStatus): string {
-  if (s.behind) return `↓ behind · ${daysText(s.daysSince)}`;
-  if (s.sets > s.target) return `+${setsText(s.sets - s.target)} over · ${daysText(s.daysSince)}`;
-  if (g === 'calves' && s.daysSince === null) return 'Low priority';
-  return capitalise(daysText(s.daysSince));
+  if (g === 'calves' && s.daysSince === null) return 'Optional';
+  if (s.daysSince === null) return 'Never';
+  if (s.behind) return `Behind · ${shortAgo(s.daysSince)}`;
+  if (s.sets > s.target) return `+${setsText(s.sets - s.target)} over · ${shortAgo(s.daysSince)}`;
+  return s.daysSince === 0 ? 'Today' : `${s.daysSince}d ago`;
 }
 
 /** Header totals: all sets against all targets, and how many groups are behind. */
@@ -42,12 +42,6 @@ export function weekTotals(status: Record<GroupId, GroupStatus>): { sets: number
     if (status[g].behind) behind += 1;
   }
   return { sets, target, behind };
-}
-
-/** Figure fill opacity: faint when never trained, otherwise brighter with volume. */
-export function figureOpacity(s: GroupStatus): number {
-  if (s.recency === 'never') return 0.08;
-  return 0.14 + 0.86 * Math.min(pct(s), 1);
 }
 
 /** The Tonight pill's group: the last opened one if trained tonight, else the last trained; plus how many others. */

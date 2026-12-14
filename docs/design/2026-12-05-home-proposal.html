@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<!-- Date: 2026-12-05 | Content Type: Design mockup (Home review, see docs/2026-12-05-home-review.md) -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Skrunch Home - current vs proposed</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#16121E; --sc:#221C2D; --sch:#30283F; --schh:#3B3250; --fig:#0D0A12;
+    --on:#F3ECFF; --onv:#CABFDE; --ol:#968AAB; --olv:#4A4159;
+    --pri:#CBB8FF; --onpri:#2A1A4D; --pric:#4A3A7A; --onpric:#EADDFF;
+    --just:#FF5A1F; --recov:#FFC400; --rest:#4ADE80; --never:#6A6475;
+    --justC:#5C2D1C; --onJustC:#FFDBCC; --recovC:#4A3B00; --onRecovC:#FFE9A8;
+    --restC:#16432B; --onRestC:#C9F7DA; --neverC:#2F2839; --onNeverC:#DCD3E8;
+    --errc:#8C1D18; --onerrc:#FFDAD6; --okc:#1F3D2E; --onokc:#B8F0CF;
+    --mark:#FF4D8D;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#0b0910;color:var(--on);font-family:Outfit,system-ui,sans-serif;padding:32px 24px 64px}
+  h1{font-size:28px;font-weight:800;margin-bottom:6px}
+  .lede{color:var(--onv);max-width:900px;line-height:1.5;margin-bottom:28px}
+  .row{display:flex;gap:36px;flex-wrap:wrap;align-items:flex-start}
+  .col{display:flex;flex-direction:column;gap:12px;width:340px}
+  .col h2{font-size:18px;font-weight:700}
+  .col .sub{font-size:13px;color:var(--ol);min-height:34px}
+  .phone{width:340px;height:720px;background:var(--bg);border-radius:36px;border:6px solid #2a2433;padding:12px 10px;display:flex;flex-direction:column;gap:8px;position:relative;overflow:hidden}
+  .notes{font-size:13px;line-height:1.5;color:var(--onv)}
+  .notes li{margin-left:16px;margin-bottom:4px}
+  .notes b{color:var(--on)}
+
+  /* current */
+  .bubbles{display:flex;gap:8px}
+  .bub{flex:1;border-radius:24px;padding:7px 14px}
+  .bub .big{font-size:22px;font-weight:800}
+  .bub .cap{font-size:11px;font-weight:500}
+  .bub.sets{flex:1.3;background:var(--pri);color:var(--onpri);border-bottom-left-radius:10px}
+  .bub.beh{background:var(--errc);color:var(--onerrc)}
+  .bub.z2{background:var(--sc);color:var(--on)}
+  .figure{flex:1;background:var(--fig);border-radius:36px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:200px}
+  .bodies{display:flex;gap:30px}
+  .body{width:70px;height:170px;position:relative}
+  .body .head{width:26px;height:26px;border-radius:50%;background:#231D2C;margin:0 auto}
+  .body .torso{width:56px;height:62px;border-radius:16px;margin:3px auto 0;background:#231D2C;position:relative;overflow:hidden}
+  .body .legs{display:flex;gap:4px;justify-content:center;margin-top:3px}
+  .body .leg{width:22px;height:72px;border-radius:10px;background:#231D2C}
+  .legend{display:flex;gap:6px}
+  .chip{font-size:10px;padding:3px 8px;border-radius:10px;background:var(--sc);color:var(--onv);display:flex;gap:4px;align-items:center}
+  .dot{width:7px;height:7px;border-radius:50%}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .tile{border-radius:22px;padding:7px 10px;display:flex;flex-direction:column;gap:3px;min-height:74px}
+  .tile .nm{font-size:13px;font-weight:700;display:flex;justify-content:space-between}
+  .tile .ct{display:flex;align-items:center;gap:5px;font-weight:800;font-size:16px}
+  .tile .ct small{font-size:11px;font-weight:600;opacity:.75}
+  .ring{width:22px;height:22px;border-radius:50%;border:4px solid rgba(255,255,255,.18)}
+  .tile .nt{font-size:10px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .t-just{background:var(--justC);color:var(--onJustC)}
+  .t-rec{background:var(--recovC);color:var(--onRecovC)}
+  .t-rest{background:var(--restC);color:var(--onRestC)}
+  .t-never{background:var(--neverC);color:var(--onNeverC)}
+  .btns{display:flex;gap:8px}
+  .btn{flex:1;background:var(--sch);border-radius:22px;padding:13px;text-align:center;font-weight:600;font-size:14px}
+  .ver{text-align:center;font-size:10px;color:var(--ol)}
+  /* markup for problems */
+  .x{outline:2px dashed var(--mark);outline-offset:2px;position:relative}
+  .tag{position:absolute;background:var(--mark);color:#fff;font-size:10px;font-weight:700;border-radius:8px;padding:1px 6px;z-index:3;white-space:nowrap}
+
+  /* proposed */
+  .tonight{background:var(--pri);color:var(--onpri);border-radius:28px 28px 28px 10px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+  .tonight .lbl{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.8}
+  .tonight .pick{display:flex;gap:8px;flex-wrap:wrap}
+  .tonight .go{background:var(--onpri);color:var(--pri);border-radius:18px;padding:8px 14px;font-weight:800;font-size:17px}
+  .tonight .go.alt{background:transparent;border:2px solid var(--onpri);color:var(--onpri)}
+  .tonight .why{font-size:12px;font-weight:500}
+  .tonight.mid{background:var(--pric);color:var(--onpric)}
+  .tonight.mid .go{background:var(--onpric);color:var(--pric)}
+  .tonight.mid .go.alt{border-color:var(--onpric);color:var(--onpric);background:transparent}
+  .tonight.restday{background:var(--okc);color:var(--onokc)}
+  .tonight.restday .go{background:var(--onokc);color:var(--okc)}
+  .done-row{display:flex;gap:6px;flex-wrap:wrap}
+  .done{font-size:12px;font-weight:700;background:rgba(0,0,0,.2);border-radius:12px;padding:3px 9px}
+  .grid2{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .fig2{flex:1;background:var(--fig);border-radius:36px;display:flex;align-items:center;justify-content:center;gap:34px;position:relative;min-height:170px}
+  .fig2 .body{transform:scale(.95)}
+  .glow{box-shadow:0 0 0 2px var(--pri),0 0 14px 3px rgba(203,184,255,.7)!important}
+  .figcap{position:absolute;bottom:8px;font-size:10px;color:var(--ol)}
+  .tile2{border-radius:18px;padding:6px 10px;display:flex;flex-direction:column;gap:2px}
+  .tile2 .nm{font-size:13px;font-weight:700}
+  .tile2 .ct{font-size:18px;font-weight:800;line-height:1}
+  .tile2 .ct small{font-size:11px;font-weight:600;opacity:.7}
+  .tile2 .meta{display:flex;justify-content:space-between;font-size:10px;font-weight:600}
+  .freq{display:flex;gap:3px}
+  .freq i{width:8px;height:8px;border-radius:50%;border:1.5px solid currentColor;display:block}
+  .freq i.on{background:currentColor}
+  .tile2.sug{outline:3px solid var(--pri);outline-offset:2px}
+  .strip{display:flex;justify-content:space-between;background:var(--sc);border-radius:18px;padding:10px 14px;font-size:12px;color:var(--onv);font-weight:500}
+  .strip b{color:var(--on);font-weight:700}
+  .new{position:absolute;right:8px;top:-8px;background:var(--rest);color:#0b2a17;font-size:9px;font-weight:800;border-radius:7px;padding:1px 5px}
+  .rel{position:relative}
+
+  .section{margin-top:44px}
+  table{border-collapse:collapse;margin-top:12px;font-size:14px;max-width:1100px}
+  td,th{border-bottom:1px solid var(--olv);padding:8px 12px;text-align:left;vertical-align:top}
+  th{color:var(--ol);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+  .cut{color:#ff9a9a} .add{color:var(--rest)} .keep{color:var(--pri)}
+  .q{background:var(--sc);border-radius:20px;padding:16px 20px;max-width:1100px;margin-top:12px;line-height:1.6}
+</style>
+</head>
+<body>
+<h1>Skrunch Home - current vs proposed</h1>
+<p class="lede">The body figure stays as the core. The pink dashed boxes on the left mark things that repeat or don't help you decide. The three phones on the right show the proposed Home at three moments: before your first set, mid-session, and on a rest day or during the day. The numbers are the same made-up week everywhere: quads and hamstrings behind, chest trained yesterday.</p>
+
+<div class="row">
+
+  <!-- CURRENT -->
+  <div class="col">
+    <h2>Now</h2>
+    <div class="sub">A status report. You have to combine colour, ring and sort order in your head.</div>
+    <div class="phone">
+      <div class="bubbles">
+        <div class="bub sets x"><span class="tag" style="top:-10px;left:6px">mixes arms with legs</span><div class="big">34 <small style="font-size:13px">/ 82</small></div><div class="cap">sets this week</div></div>
+        <div class="bub beh x"><span class="tag" style="top:-10px;left:0">which ones?</span><div class="big">3</div><div class="cap">behind</div></div>
+        <div class="bub z2 x"><span class="tag" style="top:-10px;left:0">2nd cardio door</span><div class="big">40/150</div><div class="cap" style="color:var(--onv)">Zone 2 min</div></div>
+      </div>
+      <div class="figure x">
+        <span class="tag" style="top:8px;left:10px">same info as tiles, 2 taps</span>
+        <div class="bodies">
+          <div class="body"><div class="head"></div><div class="torso" style="box-shadow:inset 0 0 0 40px rgba(255,90,31,.55)"></div><div class="legs"><div class="leg" style="background:rgba(74,222,128,.25)"></div><div class="leg" style="background:rgba(74,222,128,.25)"></div></div></div>
+          <div class="body"><div class="head"></div><div class="torso" style="box-shadow:inset 0 0 0 40px rgba(255,196,0,.45)"></div><div class="legs"><div class="leg" style="background:rgba(74,222,128,.15)"></div><div class="leg" style="background:rgba(74,222,128,.15)"></div></div></div>
+        </div>
+        <div class="legend x"><span class="tag" style="top:-14px;left:0">legend repeats tile icons</span>
+          <span class="chip"><span class="dot" style="background:var(--just)"></span>Hot 0-1d</span>
+          <span class="chip"><span class="dot" style="background:var(--recov)"></span>Warm 2-4d</span>
+          <span class="chip"><span class="dot" style="background:var(--rest)"></span>Ready 5d+</span>
+        </div>
+      </div>
+      <div class="grid x"><span class="tag" style="top:-10px;right:4px">re-sorts mid-session</span>
+        <div class="tile t-rest"><div class="nm">Quads <span>●</span></div><div class="ct"><span class="ring"></span>2<small>/12</small></div><div class="nt">↓ behind · 6 days ago</div></div>
+        <div class="tile t-rest"><div class="nm">Hams <span>●</span></div><div class="ct"><span class="ring"></span>0<small>/10</small></div><div class="nt">↓ behind · 8 days ago</div></div>
+        <div class="tile t-just"><div class="nm">Chest <span>▲</span></div><div class="ct"><span class="ring"></span>5<small>/12</small></div><div class="nt">↓ behind · yesterday</div></div>
+        <div class="tile t-rec"><div class="nm">Back <span>◐</span></div><div class="ct"><span class="ring"></span>6<small>/14</small></div><div class="nt">3 days ago</div></div>
+        <div class="tile t-rec"><div class="nm">Arms <span>◐</span></div><div class="ct"><span class="ring"></span>5<small>/10</small></div><div class="nt">2 days ago</div></div>
+        <div class="tile t-rest"><div class="nm">Glutes <span>●</span></div><div class="ct"><span class="ring"></span>4<small>/8</small></div><div class="nt">5 days ago</div></div>
+        <div class="tile t-just"><div class="nm">Shoulders <span>▲</span></div><div class="ct"><span class="ring"></span>7<small>/10</small></div><div class="nt">Yesterday</div></div>
+        <div class="tile t-rec"><div class="nm">Core <span>◐</span></div><div class="ct"><span class="ring"></span>5<small>/8</small></div><div class="nt">3 days ago</div></div>
+        <div class="tile t-never"><div class="nm">Calves <span>○</span></div><div class="ct"><span class="ring"></span>0<small>/6</small></div><div class="nt">Low priority</div></div>
+      </div>
+      <div class="btns"><div class="btn">Cardio</div><div class="btn">Stretch</div></div>
+      <div class="ver x">v1.4.1</div>
+    </div>
+    <ul class="notes">
+      <li><b>Recency is shown 5 ways:</b> figure colour, legend, tile colour, tile icon, and tile text.</li>
+      <li><b>Volume is shown 4 ways:</b> the total bubble, figure brightness, the ring, and the number.</li>
+      <li><b>No "train this" answer.</b> The top-left tile can be a muscle you trained yesterday.</li>
+      <li><b>No History button.</b> The only way in is the purple bubble.</li>
+    </ul>
+  </div>
+
+  <!-- PROPOSED: before first set -->
+  <div class="col">
+    <h2>Proposed - arriving at the gym</h2>
+    <div class="sub">One answer up top. Tap a name and you're in.</div>
+    <div class="phone">
+      <div class="tonight rel"><span class="new">NEW</span>
+        <div class="lbl">Train tonight</div>
+        <div class="pick"><span class="go">Quads →</span><span class="go alt">Hamstrings</span></div>
+        <div class="why">Both rested and furthest behind. Chest is still recovering.</div>
+      </div>
+      <div class="fig2">
+        <div class="body"><div class="head"></div><div class="torso" style="box-shadow:inset 0 0 0 40px rgba(255,90,31,.55)"></div><div class="legs"><div class="leg glow" style="background:rgba(74,222,128,.45)"></div><div class="leg glow" style="background:rgba(74,222,128,.45)"></div></div></div>
+        <div class="body"><div class="head"></div><div class="torso" style="box-shadow:inset 0 0 0 40px rgba(255,196,0,.45)"></div><div class="legs"><div class="leg glow" style="background:rgba(74,222,128,.45)"></div><div class="leg glow" style="background:rgba(74,222,128,.45)"></div></div></div>
+        <span class="figcap">glow = tonight's pick · tap a muscle to open it</span>
+      </div>
+      <div class="grid2">
+        <div class="tile2 t-rest sug"><div class="nm">Quads</div><div class="ct">2<small>/12</small></div><div class="meta"><span>6d</span><span class="freq"><i class="on"></i><i></i></span></div></div>
+        <div class="tile2 t-rest sug"><div class="nm">Hams</div><div class="ct">0<small>/10</small></div><div class="meta"><span>8d</span><span class="freq"><i></i><i></i></span></div></div>
+        <div class="tile2 t-rest"><div class="nm">Glutes</div><div class="ct">4<small>/8</small></div><div class="meta"><span>5d</span><span class="freq"><i class="on"></i><i></i></span></div></div>
+        <div class="tile2 t-just"><div class="nm">Chest</div><div class="ct">5<small>/12</small></div><div class="meta"><span>yday</span><span class="freq"><i class="on"></i><i></i></span></div></div>
+        <div class="tile2 t-rec"><div class="nm">Back</div><div class="ct">6<small>/14</small></div><div class="meta"><span>3d</span><span class="freq"><i class="on"></i><i></i></span></div></div>
+        <div class="tile2 t-rec"><div class="nm">Core</div><div class="ct">5<small>/8</small></div><div class="meta"><span>3d</span><span class="freq"><i class="on"></i><i class="on"></i></span></div></div>
+        <div class="tile2 t-just"><div class="nm">Shoulders</div><div class="ct">7<small>/10</small></div><div class="meta"><span>yday</span><span class="freq"><i class="on"></i><i class="on"></i></span></div></div>
+        <div class="tile2 t-rec"><div class="nm">Arms</div><div class="ct">5<small>/10</small></div><div class="meta"><span>2d</span><span class="freq"><i class="on"></i><i class="on"></i></span></div></div>
+        <div class="tile2 t-never"><div class="nm">Calves</div><div class="ct">0<small>/6</small></div><div class="meta"><span>-</span><span class="freq"><i></i><i></i></span></div></div>
+      </div>
+      <div class="strip rel"><span class="new">NEW</span><span>Block <b>wk 3/6</b></span><span>Zone 2 <b>40/90</b></span><span>Intervals <b>1/2</b></span></div>
+      <div class="btns"><div class="btn">Stretch</div><div class="btn">Cardio</div><div class="btn rel">History<span class="new">NEW</span></div></div>
+    </div>
+    <ul class="notes">
+      <li><b>The tiles stay in a fixed order:</b> legs, then upper body, then the rest. They never jump around.</li>
+      <li><b>The two dots mean times trained this week.</b> The aim is 2. Arms and shoulders are already full, and hamstrings are at 0.</li>
+      <li><b>The figure stays as the centre.</b> Tonight's pick glows on it. It drops the brightness-as-volume shading and the legend, because the tiles carry the numbers.</li><li><b>One number per tile.</b> The colour still shows recency. No ring, no icon, no long text.</li>
+      <li><b>Suggested tiles get an outline</b>, so the Tonight card and the grid agree.</li>
+    </ul>
+  </div>
+
+  <!-- PROPOSED: mid-session -->
+  <div class="col">
+    <h2>Proposed - mid-session</h2>
+    <div class="sub">The same card becomes "done so far + what's next".</div>
+    <div class="phone">
+      <div class="tonight mid">
+        <div class="lbl">Tonight so far</div>
+        <div class="done-row"><span class="done">Quads 6</span><span class="done">Hams 3</span></div>
+        <div class="pick"><span class="go">Hamstrings →</span><span class="go alt">Core</span></div>
+        <div class="why">Continue Hamstrings, or Core is next.</div>
+      </div>
+      <div class="fig2">
+        <div class="body"><div class="head"></div><div class="torso glow" style="box-shadow:inset 0 0 0 40px rgba(255,90,31,.55)"></div><div class="legs"><div class="leg" style="background:rgba(255,90,31,.6)"></div><div class="leg" style="background:rgba(255,90,31,.6)"></div></div></div>
+        <div class="body"><div class="head"></div><div class="torso" style="box-shadow:inset 0 0 0 40px rgba(255,196,0,.45)"></div><div class="legs"><div class="leg" style="background:rgba(255,90,31,.45)"></div><div class="leg" style="background:rgba(255,90,31,.45)"></div></div></div>
+        <span class="figcap">core glows next · legs turned orange</span>
+      </div>
+      <div class="grid2">
+        <div class="tile2 t-just"><div class="nm">Quads</div><div class="ct">8<small>/12</small></div><div class="meta"><span>today</span><span class="freq"><i class="on"></i><i class="on"></i></span></div></div>
+        <div class="tile2 t-just sug"><div class="nm">Hams</div><div class="ct">3<small>/10</small></div><div class="meta"><span>today</span><span class="freq"><i class="on"></i><i></i></span></div></div>
+        <div class="tile2 t-rest"><div class="nm">Glutes</div><div class="ct">4<small>/8</small></div><div class="meta"><span>5d</span><span class="freq"><i class="on"></i><i></i></span></div></div>
+        <div class="tile2 t-just"><div class="nm">Chest</div><div class="ct">5<small>/12</small></div><div class="meta"><span>yday</span><span class="freq"><i class="on"></i><i></i></span></div></div>
+        <div class="tile2 t-rec"><div class="nm">Back</div><div class="ct">6<small>/14</small></div><div class="meta"><span>3d</span><span class="freq"><i class="on"></i><i></i></span></div></div>
+        <div class="tile2 t-rec sug"><div class="nm">Core</div><div class="ct">5<small>/8</small></div><div class="meta"><span>3d</span><span class="freq"><i class="on"></i><i class="on"></i></span></div></div>
+        <div class="tile2 t-just"><div class="nm">Shoulders</div><div class="ct">7<small>/10</small></div><div class="meta"><span>yday</span><span class="freq"><i class="on"></i><i class="on"></i></span></div></div>
+        <div class="tile2 t-rec"><div class="nm">Arms</div><div class="ct">5<small>/10</small></div><div class="meta"><span>2d</span><span class="freq"><i class="on"></i><i class="on"></i></span></div></div>
+        <div class="tile2 t-never"><div class="nm">Calves</div><div class="ct">0<small>/6</small></div><div class="meta"><span>-</span><span class="freq"><i></i><i></i></span></div></div>
+      </div>
+      <div class="strip"><span>Block <b>wk 3/6</b></span><span>Zone 2 <b>40/90</b></span><span>Intervals <b>1/2</b></span></div>
+      <div class="btns"><div class="btn">Stretch</div><div class="btn">Cardio</div><div class="btn">History</div></div>
+    </div>
+    <ul class="notes">
+      <li><b>The Tonight pill, the dock count and the reopen shortcut merge</b> into this one card.</li>
+      <li><b>The tile grid didn't move.</b> Quads just turned orange.</li>
+      <li><b>No minutes anywhere</b>, per your no-timers rule.</li>
+    </ul>
+  </div>
+
+  <!-- PROPOSED: rest day / daytime -->
+  <div class="col">
+    <h2>Proposed - rest day / during the day</h2>
+    <div class="sub">At 11am the gym data isn't what you need.</div>
+    <div class="phone">
+      <div class="tonight restday">
+        <div class="lbl">Today</div>
+        <div class="pick"><span class="go">Desk reset →</span></div>
+        <div class="why">Not done yet today · 5 min · back, hips, hamstrings</div>
+      </div>
+      <div class="fig2">
+        <div class="body"><div class="head"></div><div class="torso" style="box-shadow:inset 0 0 0 40px rgba(255,90,31,.55)"></div><div class="legs"><div class="leg" style="background:rgba(74,222,128,.45)"></div><div class="leg" style="background:rgba(74,222,128,.45)"></div></div></div>
+        <div class="body"><div class="head"></div><div class="torso" style="box-shadow:inset 0 0 0 40px rgba(255,196,0,.45)"></div><div class="legs"><div class="leg" style="background:rgba(74,222,128,.45)"></div><div class="leg" style="background:rgba(74,222,128,.45)"></div></div></div>
+        <span class="figcap">no glow until 5 pm</span>
+      </div>
+      <div class="grid2">
+        <div class="tile2 t-rest"><div class="nm">Quads</div><div class="ct">2<small>/12</small></div><div class="meta"><span>6d</span><span class="freq"><i class="on"></i><i></i></span></div></div>
+        <div class="tile2 t-rest"><div class="nm">Hams</div><div class="ct">0<small>/10</small></div><div class="meta"><span>8d</span><span class="freq"><i></i><i></i></span></div></div>
+        <div class="tile2 t-rest"><div class="nm">Glutes</div><div class="ct">4<small>/8</small></div><div class="meta"><span>5d</span><span class="freq"><i class="on"></i><i></i></span></div></div>
+        <div class="tile2 t-just"><div class="nm">Chest</div><div class="ct">5<small>/12</small></div><div class="meta"><span>yday</span><span class="freq"><i class="on"></i><i></i></span></div></div>
+        <div class="tile2 t-rec"><div class="nm">Back</div><div class="ct">6<small>/14</small></div><div class="meta"><span>3d</span><span class="freq"><i class="on"></i><i></i></span></div></div>
+        <div class="tile2 t-rec"><div class="nm">Core</div><div class="ct">5<small>/8</small></div><div class="meta"><span>3d</span><span class="freq"><i class="on"></i><i class="on"></i></span></div></div>
+        <div class="tile2 t-just"><div class="nm">Shoulders</div><div class="ct">7<small>/10</small></div><div class="meta"><span>yday</span><span class="freq"><i class="on"></i><i class="on"></i></span></div></div>
+        <div class="tile2 t-rec"><div class="nm">Arms</div><div class="ct">5<small>/10</small></div><div class="meta"><span>2d</span><span class="freq"><i class="on"></i><i class="on"></i></span></div></div>
+        <div class="tile2 t-never"><div class="nm">Calves</div><div class="ct">0<small>/6</small></div><div class="meta"><span>-</span><span class="freq"><i></i><i></i></span></div></div>
+      </div>
+      <div class="strip"><span>Block <b>wk 3/6</b></span><span>Zone 2 <b>40/90</b></span><span>Intervals <b>1/2</b></span></div>
+      <div class="btns"><div class="btn">Stretch</div><div class="btn">Cardio</div><div class="btn">History</div></div>
+    </div>
+    <ul class="notes">
+      <li><b>Before 5pm, or once tonight's session is done,</b> the card offers the desk reset.</li>
+      <li><b>Once the desk reset is done it shows "Desk reset ✓".</b> In the evening it switches back to "Train tonight".</li>
+      <li><b>It switches at 5pm,</b> since your session starts between 5 and 7.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="section">
+  <h2>What changes</h2>
+  <table>
+    <tr><th></th><th>Item</th><th>Why</th></tr>
+    <tr><td class="keep">Keep</td><td>Body figure</td><td>The core of the app. It now also shows tonight's pick as a glow.</td></tr><tr><td class="cut">Cut</td><td>Figure legend + brightness shading</td><td>The tile colours already teach the colours, and the tiles carry the numbers.</td></tr>
+    <tr><td class="cut">Cut</td><td>Total sets bubble (34/82)</td><td>It mixes arms with legs, so it hides the imbalance. It also says "this week" but counts the last 7 days.</td></tr>
+    <tr><td class="cut">Cut</td><td>"3 behind" bubble</td><td>It's a bare count and you can't tap it. The suggestion and the tiles show which groups.</td></tr>
+    <tr><td class="cut">Cut</td><td>Ring, state icon and long note on the tiles</td><td>These were the third, fourth and fifth ways of showing the same thing.</td></tr>
+    <tr><td class="cut">Move</td><td>Version text</td><td>Moves to the bottom of History.</td></tr>
+    <tr><td class="add">Add</td><td>Tonight card</td><td>It answers "what do I train now?": muscles that are rested and behind, weak areas first, legs given 72 h. It also replaces the Tonight pill.</td></tr>
+    <tr><td class="add">Add</td><td>Times-this-week dots</td><td>The research aims for each muscle twice a week. The dots show what still needs a second hit.</td></tr>
+    <tr><td class="add">Add</td><td>Status strip</td><td>Block week, Zone 2 and intervals in one line. Tapping it opens Cardio.</td></tr>
+    <tr><td class="add">Add</td><td>History button</td><td>A real way in, instead of the hidden bubble.</td></tr>
+    <tr><td class="keep">Keep</td><td>9 tiles</td><td>They get more compact and stay in a fixed order. The colour still shows recency.</td></tr><tr><td class="add">Change</td><td>Zone 2 target 150 to 90 min</td><td>150 is the top of the research range. On top of about 7 lifting hours, you'd always look short.</td></tr>
+  </table>
+</div>
+
+<div class="section">
+  <h2>Your calls</h2>
+  <div class="q">
+    Decided: the body figure stays · Zone 2 target 90 · the card switches to the gym pick at 5pm.<br>
+    Still open: <b>bodyweight trend</b>. It means typing in your weight each morning. Add it now, or later? If you don't say, I'll leave it for later.<br>
+    Still open: <b>figure tap</b>. Today the first tap on a muscle selects it and a second tap opens it. Should one tap open it, like the tiles?
+  </div>
+</div>
+</body>
+</html>

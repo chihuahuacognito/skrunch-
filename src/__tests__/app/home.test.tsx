@@ -69,8 +69,8 @@ test('during a deload week the Sets bubble says so', async () => {
 test('the tiles replace the old grid: state notes, no BEHIND badge, no week card', async () => {
   await saveSession(db, squat('2026-11-20', 3));
   await open();
-  expect(within(screen.getByTestId('group-card-quads')).getByText('↓ behind · 5 days ago')).toBeTruthy();
-  expect(within(screen.getByTestId('group-card-calves')).getByText('Low priority')).toBeTruthy();
+  expect(within(screen.getByTestId('group-card-quads')).getByText('Behind · 5d')).toBeTruthy();
+  expect(within(screen.getByTestId('group-card-calves')).getByText('Optional')).toBeTruthy();
   expect(screen.queryByText('BEHIND')).toBeNull();
   expect(screen.queryByText('Last 7 days')).toBeNull();
 });
@@ -170,7 +170,7 @@ test('after the 04:00 rollover the pill disappears', async () => {
     jest.advanceTimersByTime(60_000);
   });
   await waitFor(() => expect(screen.queryByTestId('tonight-pill')).toBeNull());
-  expect(within(screen.getByTestId('group-card-quads')).getByText('Yesterday')).toBeTruthy();
+  expect(within(screen.getByTestId('group-card-quads')).getByText('1d ago')).toBeTruthy();
 });
 
 describe('review fixes', () => {

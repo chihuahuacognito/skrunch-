@@ -63,7 +63,7 @@ const styles = StyleSheet.create({
   zone2: { backgroundColor: tokens.color.sc },
   pressed: { opacity: 0.85 },
   numbers: { flexDirection: 'row', alignItems: 'baseline' },
-  big: { ...font(800), fontSize: 24, fontVariant: ['tabular-nums'] },
+  big: { ...font(700), fontSize: 24, fontVariant: ['tabular-nums'] },
   // The big number gives way to the ' / 82' beside it rather than wrapping (it shrinks to fit instead).
   shrink: { flexShrink: 1 },
   of: { ...font(700), fontSize: 15, fontVariant: ['tabular-nums'] },

@@ -1,6 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { processColor } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
 import { GROUPS, recencyOf, type GroupId, type GroupStatus } from '../../builder';
 import { REGIONS } from '../../features/body/anatomy';
 import { Figure } from '../../features/body/BodyFigure';
@@ -36,49 +35,32 @@ test('tapping the visible front shoulder selects Shoulders', async () => {
   expect(onSelect).toHaveBeenCalledWith('shoulders');
 });
 
-test('the selected group is outlined in the accent, 3.5 wide, solid', async () => {
+test('the selected group is outlined in the text colour, 3 wide, solid', async () => {
   await render(<Figure side="front" status={status} selected="calves" onSelect={() => {}} />);
   const calf = screen.getByTestId('muscle-front-calves-0');
-  expect(calf.props.stroke).toEqual(color(tokens.color.pri));
-  expect(calf.props.strokeWidth).toBe(3.5);
+  expect(calf.props.stroke).toEqual(color(tokens.color.on));
+  expect(calf.props.strokeWidth).toBe(3);
   expect(calf.props.strokeDasharray).toBeUndefined();
-  const chest = screen.getByTestId('muscle-front-chest-0');
-  expect(chest.props.strokeWidth).toBe(1.6);
 });
 
-test('fill is the state colour at the volume opacity; calves are dashed', async () => {
-  const s = { ...status, chest: { ...status.chest, recency: 'just' as const, daysSince: 0, sets: 6, target: 12 } };
+test('each state has its own flat fill; just trained adds a pale outline so it reads apart from recovering', async () => {
+  const at = (g: GroupId, daysSince: number | null) => ({ ...status[g], recency: recencyOf(daysSince), daysSince, sets: 3 });
+  const s = { ...status, chest: at('chest', 0), core: at('core', 3), quads: at('quads', 6), calves: at('calves', null) };
   await render(<Figure side="front" status={s} selected={null} onSelect={() => {}} />);
-  const chest = screen.getByTestId('muscle-front-chest-0');
-  expect(chest.props.fill).toEqual(color(tokens.color.just));
-  expect(chest.props.fillOpacity).toBeCloseTo(0.57);
-  expect(screen.getByTestId('muscle-front-core-0').props.fillOpacity).toBe(0.08);
-  expect(String(screen.getByTestId('muscle-front-calves-0').props.strokeDasharray)).toMatch(/^3\D+3$/);
+  const props = (g: string) => screen.getByTestId(`muscle-front-${g}-0`).props;
+  expect(props('chest').fill).toEqual(color(tokens.color.figJust));
+  expect(props('chest').stroke).toEqual(color(tokens.color.just));
+  expect(props('core').fill).toEqual(color(tokens.color.figRecov));
+  expect(props('quads').fill).toEqual(color(tokens.color.figRest));
+  expect(props('calves').fill).toEqual(color(tokens.color.figNever));
+  for (const g of ['core', 'quads', 'calves']) expect(props(g).strokeWidth).toBe(0);
 });
 
-// The figure never animates: react-native-svg redraws the whole figure in software on Android, every glow blur
-// included, for each frame of any animation inside it, which stalled scrolling and swipes on Home.
-describe('state marks', () => {
-  const at = (g: GroupId, daysSince: number) => ({ ...status[g], recency: recencyOf(daysSince), daysSince, sets: 3 });
-  const marked = { ...status, core: at('core', 3), back: at('back', 6), chest: at('chest', 0), calves: at('calves', 2) };
-
-  test('recovering muscles get a still dashed outline; nothing on the figure animates', async () => {
-    await render(<Figure side="front" status={marked} selected={null} onSelect={() => {}} />);
-    expect(screen.queryAllByTestId(/^outline-front-core-/)).toHaveLength(3);
-    expect(screen.queryAllByTestId(/^outline-front-calves-/)).toHaveLength(2);
-    expect(screen.queryAllByTestId(/^outline-front-chest-/)).toHaveLength(0);
-    expect(screen.queryAllByTestId(/^(march|bounce)-/)).toHaveLength(0);
-    await render(<Figure side="back" status={marked} selected={null} onSelect={() => {}} />);
-    expect(screen.queryAllByTestId(/^(march|bounce)-/)).toHaveLength(0);
-  });
-
-  test('recovering calves take the outline instead of the fixed 3 3 dash', async () => {
-    await render(<Figure side="front" status={marked} selected={null} onSelect={() => {}} />);
-    expect(screen.getByTestId('muscle-front-calves-0').props.strokeDasharray).toBeUndefined();
-  });
-
-  test('the selected muscle shows the accent outline, not the recovering one', async () => {
-    await render(<Figure side="front" status={marked} selected="core" onSelect={() => {}} />);
-    expect(screen.queryAllByTestId(/^outline-front-core-/)).toHaveLength(0);
-  });
+// The figure never animates and has no filters: react-native-svg redraws the whole figure in software on Android
+// for each frame of any animation inside it, which stalled scrolling and swipes on Home.
+test('nothing on the figure animates', async () => {
+  for (const side of ['front', 'back'] as const) {
+    await render(<Figure side={side} status={status} selected={null} onSelect={() => {}} />);
+    expect(screen.queryAllByTestId(/^(march|bounce|outline)-/)).toHaveLength(0);
+  }
 });

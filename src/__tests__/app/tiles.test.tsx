@@ -24,20 +24,21 @@ test('a tile shows its name, count against target and note, on its state colour'
   await render(<MuscleTiles status={status} selected={null} onOpen={() => {}} />);
   const quads = within(screen.getByTestId('group-card-quads'));
   expect(quads.getByText('Quads')).toBeTruthy();
-  expect(quads.getByText('3')).toBeTruthy();
-  expect(quads.getByText('/8')).toBeTruthy();
-  expect(quads.getByText('↓ behind · 5 days ago')).toBeTruthy();
+  expect(quads.getByText('3/8')).toBeTruthy();
+  expect(quads.getByText('Behind · 5d')).toBeTruthy();
   expect(styleOf('group-card-quads').backgroundColor).toBe(tokens.color.restC);
   expect(styleOf('group-card-chest').backgroundColor).toBe(tokens.color.justC);
-  expect(within(screen.getByTestId('group-card-calves')).getByText('Low priority')).toBeTruthy();
+  expect(within(screen.getByTestId('group-card-calves')).getByText('Optional')).toBeTruthy();
   expect(styleOf('group-card-calves').backgroundColor).toBe(tokens.color.neverC);
 });
 
-test('corner radii cycle by position: 28/28/28/10, 28, 10/28/28/28', async () => {
+test('every tile has the same corners, so the grid reads as one even block', async () => {
   await render(<MuscleTiles status={status} selected={null} onOpen={() => {}} />);
-  expect(styleOf('group-card-quads')).toMatchObject({ borderTopLeftRadius: 28, borderBottomLeftRadius: 10 });
-  expect(styleOf('group-card-chest')).toMatchObject({ borderTopLeftRadius: 28, borderBottomLeftRadius: 28 });
-  expect(styleOf('group-card-back')).toMatchObject({ borderTopLeftRadius: 10, borderBottomLeftRadius: 28 });
+  for (const id of screen.queryAllByTestId(/^group-card-/).map(n => n.props.testID as string)) {
+    const st = styleOf(id);
+    expect(st.borderRadius).toBe(tokens.radius.tile);
+    expect([st.borderTopLeftRadius, st.borderTopRightRadius, st.borderBottomLeftRadius, st.borderBottomRightRadius]).toEqual([undefined, undefined, undefined, undefined]);
+  }
 });
 
 test('pressing a tile opens its group', async () => {
@@ -49,13 +50,14 @@ test('pressing a tile opens its group', async () => {
 
 test('the selected tile has a 3 dp accent outline, offset 2', async () => {
   await render(<MuscleTiles status={status} selected="quads" onOpen={() => {}} />);
-  expect(styleOf('group-card-quads')).toMatchObject({ outlineWidth: 3, outlineOffset: 2, outlineColor: tokens.color.pri });
+  expect(styleOf('group-card-quads')).toMatchObject({ outlineWidth: 3, outlineOffset: 2, outlineColor: tokens.color.on });
   expect(styleOf('group-card-chest').outlineWidth).toBeUndefined();
 });
 
-test('the progress ring is drawn on a canvas big enough for its 6 dp stroke (radius 14 + 3 = 17 from centre)', async () => {
-  await render(<MuscleTiles status={status} selected={null} onOpen={() => {}} />);
-  const ring = within(screen.getByTestId('group-card-quads')).getByTestId('ring');
-  const width = ring.props.width ?? StyleSheet.flatten(ring.props.style)?.width;
-  expect(Number(width)).toBeGreaterThanOrEqual(34);
+test('the bottom bar fills with sets against target and stops at full', async () => {
+  await render(<MuscleTiles status={{ ...status, arms: st(15, 10, 2) }} selected={null} onOpen={() => {}} />);
+  const bar = (g: GroupId) => StyleSheet.flatten(within(screen.getByTestId(`group-card-${g}`)).getByTestId('tile-bar').props.style).width;
+  expect(bar('quads')).toBe('37.5%');
+  expect(bar('arms')).toBe('100%');
+  expect(bar('calves')).toBe('0%');
 });
